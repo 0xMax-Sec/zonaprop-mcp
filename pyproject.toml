@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=77"]   # `license = "MIT"` (PEP 639) necesita 77
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zonaprop-mcp"
+version = "1.0.0"
+description = "Radar inmobiliario, asesor MCP y CLI para Zonaprop con polígonos CABA, Excel ejecutivo y mapa interactivo"
+license = "MIT"
+readme = "README.md"
+urls = { Repository = "https://github.com/0xMax-Sec/zonaprop-mcp" }
+requires-python = ">=3.11"
+# Con techo de versión mayor: mcp 2.x ya rompió la API de 1.x una vez.
+dependencies = [
+    "curl_cffi>=0.7,<1",
+    "mcp>=1.2,<3",
+    "openpyxl>=3.1,<4",   # Excel de seguimiento (zonaprop/tracker.py)
+    "defusedxml>=0.7,<1", # openpyxl lo usa si está: XML del Excel previo sin entity bombs
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8", "pytest-cov>=5", "ruff>=0.6", "bandit>=1.7", "pip-audit>=2.7",
+    "detect-secrets>=1.5", "pylint>=3", "jsonschema>=4",
+    "playwright>=1.45",  # tests de navegador del dashboard: en el gate un skip es una falla
+]
+
+[project.scripts]
+zonaprop = "zonaprop.cli:main"
+zonaprop-mcp = "zonaprop.mcp_server:main"
+
+[tool.setuptools]
+packages = ["zonaprop", "zonaprop.data"]
+
+[tool.setuptools.package-data]
+zonaprop = ["data/*.json", "data/*.geojson"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]   # el código de esta carpeta, no una copia instalada
+markers = ["live: pega contra zonaprop.com.ar (sólo con ZP_LIVE=1)"]
+
+# ---- quality gate ----------------------------------------------------------
+[tool.ruff]
+line-length = 130
+target-version = "py311"
+
+[tool.ruff.lint]
+# E/F/W estilo y errores · B bugs probables · S seguridad · SIM/UP simplificación
+# C90 complejidad · PLC/PLE/PLW pylint · RUF propias
+select = ["E", "F", "W", "B", "S", "SIM", "UP", "C90", "PLC", "PLE", "PLW", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # tildes y eñes en textos en español
+
+[tool.ruff.lint.mccabe]
+max-complexity = 18   # una función con más caminos que esto se parte por trabajo
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "S108", "B018", "E731", "PLC0415", "RUF005", "RUF012", "RUF015", "E702"]
+
+[tool.coverage.run]
+source = ["zonaprop"]
+omit = ["zonaprop/__main__.py"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true

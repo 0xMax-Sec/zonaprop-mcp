@@ -1,0 +1,7 @@
+# Codex (CLI e IDE): MCP de Zonaprop para este proyecto.
+# Codex sólo carga .codex/config.toml en proyectos marcados como confiables.
+# Alternativa global: codex mcp add zonaprop -- zonaprop-mcp
+[mcp_servers.zonaprop]
+command = "zonaprop-mcp"   # lo instala scripts/setup.sh en .venv/bin (activá el venv o poné la ruta absoluta)
+args = []
+env = { ZP_MIN_DELAY = "2", ZP_MAX_DELAY = "4" }

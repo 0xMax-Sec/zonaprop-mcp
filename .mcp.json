@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "zonaprop": {
+      "command": "zonaprop-mcp",
+      "args": [],
+      "env": { "ZP_MIN_DELAY": "2", "ZP_MAX_DELAY": "4" }
+    }
+  }
+}

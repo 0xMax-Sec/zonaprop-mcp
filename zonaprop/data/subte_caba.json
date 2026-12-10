@@ -1,0 +1,131 @@
+{
+  "_fuente": "Gobierno de la Ciudad de Buenos Aires (BA Data / SBASE, estaciones_de_subte.geojson, WGS84). Estaciones ordenadas por recorrido de cabecera a cabecera.",
+  "lines": [
+    {
+      "line": "A",
+      "color": "#00AEEF",
+      "stations": [
+        {"name": "Plaza de Mayo", "lat": -34.608809, "lon": -58.370973},
+        {"name": "Perú", "lat": -34.608558, "lon": -58.374272},
+        {"name": "Piedras", "lat": -34.608881, "lon": -58.379089},
+        {"name": "Lima", "lat": -34.609099, "lon": -58.382236},
+        {"name": "Sáenz Peña", "lat": -34.609412, "lon": -58.386781},
+        {"name": "Congreso", "lat": -34.609225, "lon": -58.392672},
+        {"name": "Pasco", "lat": -34.609645, "lon": -58.39843},
+        {"name": "Alberti", "lat": -34.609833, "lon": -58.40121},
+        {"name": "Plaza Miserere", "lat": -34.609816, "lon": -58.40671},
+        {"name": "Loria", "lat": -34.610781, "lon": -58.415188},
+        {"name": "Castro Barros", "lat": -34.611769, "lon": -58.421818},
+        {"name": "Río de Janeiro", "lat": -34.615205, "lon": -58.429502},
+        {"name": "Acoyte", "lat": -34.618279, "lon": -58.43643},
+        {"name": "Primera Junta", "lat": -34.620404, "lon": -58.441179},
+        {"name": "Puán", "lat": -34.623528, "lon": -58.448648},
+        {"name": "Carabobo", "lat": -34.626666, "lon": -58.45671},
+        {"name": "San José de Flores", "lat": -34.629086, "lon": -58.463541},
+        {"name": "San Pedrito", "lat": -34.630706, "lon": -58.46964}
+      ]
+    },
+    {
+      "line": "B",
+      "color": "#ED1C24",
+      "stations": [
+        {"name": "Leandro N. Alem", "lat": -34.602989, "lon": -58.369934},
+        {"name": "Florida", "lat": -34.603296, "lon": -58.375076},
+        {"name": "Carlos Pellegrini", "lat": -34.603636, "lon": -58.380719},
+        {"name": "Uruguay", "lat": -34.604093, "lon": -58.3873},
+        {"name": "Callao", "lat": -34.604419, "lon": -58.392318},
+        {"name": "Pasteur - AMIA", "lat": -34.604642, "lon": -58.399477},
+        {"name": "Pueyrredón", "lat": -34.60458, "lon": -58.405402},
+        {"name": "Carlos Gardel", "lat": -34.604079, "lon": -58.411765},
+        {"name": "Medrano", "lat": -34.603164, "lon": -58.420965},
+        {"name": "Ángel Gallardo", "lat": -34.602162, "lon": -58.431276},
+        {"name": "Malabia", "lat": -34.598967, "lon": -58.439773},
+        {"name": "Dorrego", "lat": -34.591718, "lon": -58.447574},
+        {"name": "Federico Lacroze", "lat": -34.587198, "lon": -58.45503},
+        {"name": "Tronador", "lat": -34.584095, "lon": -58.466228},
+        {"name": "De los Incas", "lat": -34.581249, "lon": -58.474241},
+        {"name": "Echeverría", "lat": -34.577798, "lon": -58.481013},
+        {"name": "Juan Manuel de Rosas", "lat": -34.574319, "lon": -58.486385}
+      ]
+    },
+    {
+      "line": "C",
+      "color": "#0068B3",
+      "stations": [
+        {"name": "Retiro", "lat": -34.591193, "lon": -58.374022},
+        {"name": "General San Martín", "lat": -34.595057, "lon": -58.377823},
+        {"name": "Lavalle", "lat": -34.601769, "lon": -58.37816},
+        {"name": "Diagonal Norte", "lat": -34.604843, "lon": -58.379534},
+        {"name": "Avenida de Mayo", "lat": -34.608982, "lon": -58.380615},
+        {"name": "Moreno", "lat": -34.612616, "lon": -58.380448},
+        {"name": "Independencia", "lat": -34.618124, "lon": -58.380177},
+        {"name": "San Juan", "lat": -34.621915, "lon": -58.379925},
+        {"name": "Constitución", "lat": -34.627618, "lon": -58.381438}
+      ]
+    },
+    {
+      "line": "D",
+      "color": "#008452",
+      "stations": [
+        {"name": "Catedral", "lat": -34.607801, "lon": -58.37396},
+        {"name": "9 de Julio", "lat": -34.604244, "lon": -58.380578},
+        {"name": "Tribunales", "lat": -34.601586, "lon": -58.385146},
+        {"name": "Callao", "lat": -34.599639, "lon": -58.393129},
+        {"name": "Facultad de Medicina", "lat": -34.599756, "lon": -58.397927},
+        {"name": "Pueyrredón", "lat": -34.594425, "lon": -58.402398},
+        {"name": "Agüero", "lat": -34.591627, "lon": -58.407164},
+        {"name": "Bulnes", "lat": -34.588237, "lon": -58.411297},
+        {"name": "Scalabrini Ortiz", "lat": -34.585156, "lon": -58.415958},
+        {"name": "Plaza Italia", "lat": -34.581411, "lon": -58.421198},
+        {"name": "Palermo", "lat": -34.578422, "lon": -58.425714},
+        {"name": "Ministro Carranza", "lat": -34.575178, "lon": -58.435015},
+        {"name": "Olleros", "lat": -34.570013, "lon": -58.44467},
+        {"name": "José Hernández", "lat": -34.566216, "lon": -58.452127},
+        {"name": "Juramento", "lat": -34.56231, "lon": -58.45649},
+        {"name": "Congreso de Tucumán", "lat": -34.555642, "lon": -58.462379}
+      ]
+    },
+    {
+      "line": "E",
+      "color": "#762A83",
+      "stations": [
+        {"name": "Retiro", "lat": -34.592177, "lon": -58.375725},
+        {"name": "Catalinas", "lat": -34.596623, "lon": -58.371669},
+        {"name": "Correo Central", "lat": -34.603111, "lon": -58.370561},
+        {"name": "Bolívar", "lat": -34.609241, "lon": -58.373688},
+        {"name": "Belgrano", "lat": -34.612848, "lon": -58.377585},
+        {"name": "Independencia", "lat": -34.617936, "lon": -58.381539},
+        {"name": "San José", "lat": -34.622338, "lon": -58.385152},
+        {"name": "Entre Ríos", "lat": -34.622718, "lon": -58.391515},
+        {"name": "Pichincha", "lat": -34.623109, "lon": -58.397071},
+        {"name": "Jujuy", "lat": -34.623865, "lon": -58.402939},
+        {"name": "General Urquiza", "lat": -34.624653, "lon": -58.409393},
+        {"name": "Boedo", "lat": -34.625365, "lon": -58.415535},
+        {"name": "Avenida La Plata", "lat": -34.627014, "lon": -58.426791},
+        {"name": "José María Moreno", "lat": -34.628016, "lon": -58.433818},
+        {"name": "Emilio Mitre", "lat": -34.631041, "lon": -58.442172},
+        {"name": "Medalla Milagrosa", "lat": -34.636388, "lon": -58.450279},
+        {"name": "Varela", "lat": -34.640136, "lon": -58.457892},
+        {"name": "Plaza de los Virreyes", "lat": -34.643311, "lon": -58.461652}
+      ]
+    },
+    {
+      "line": "H",
+      "color": "#FFD100",
+      "stations": [
+        {"name": "Facultad de Derecho", "lat": -34.583036, "lon": -58.391022},
+        {"name": "Las Heras", "lat": -34.587461, "lon": -58.397219},
+        {"name": "Santa Fe", "lat": -34.594385, "lon": -58.402326},
+        {"name": "Córdoba", "lat": -34.598454, "lon": -58.403724},
+        {"name": "Corrientes", "lat": -34.604489, "lon": -58.405453},
+        {"name": "Once", "lat": -34.608934, "lon": -58.406039},
+        {"name": "Venezuela", "lat": -34.615241, "lon": -58.404734},
+        {"name": "Humberto 1°", "lat": -34.623091, "lon": -58.402325},
+        {"name": "Inclán", "lat": -34.629374, "lon": -58.400972},
+        {"name": "Caseros", "lat": -34.635749, "lon": -58.39893},
+        {"name": "Parque Patricios", "lat": -34.638404, "lon": -58.405797},
+        {"name": "Hospitales", "lat": -34.641267, "lon": -58.412387}
+      ]
+    }
+  ]
+}

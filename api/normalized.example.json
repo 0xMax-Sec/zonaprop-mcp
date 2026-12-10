@@ -1,0 +1,69 @@
+{
+  "id": "60647294",
+  "url": "https://www.zonaprop.com.ar/propiedades/clasificado/alclapin-alquiler-de-departamento-2-ambientes-con-balcon-apto-60647294.html",
+  "source": "zonaprop",
+  "country": "AR",
+  "scrapedAt": "2026-11-25T19:30:00+00:00",
+  "title": "Alquiler de Departamento 2 Ambientes con Balcón | Apto Profesional",
+  "description": null,
+  "operation": "rent",
+  "propertyType": "apartment",
+  "postingType": "PROPERTY",
+  "price": {
+    "amount": 600000,
+    "currency": "ARS",
+    "raw": "$ 600.000",
+    "onRequest": false
+  },
+  "expenses": {
+    "amount": 140000,
+    "currency": "ARS"
+  },
+  "totalAreaM2": 32,
+  "coveredAreaM2": 30,
+  "rooms": 2,
+  "bedrooms": 1,
+  "bathrooms": 1,
+  "parkingSpaces": null,
+  "ageYears": 40,
+  "location": {
+    "address": "Av Cabildo al 4200",
+    "addressVisibility": "EXACT",
+    "neighborhood": "Núñez",
+    "subNeighborhood": null,
+    "city": "Capital Federal",
+    "province": null,
+    "country": "AR",
+    "latitude": -34.545,
+    "longitude": -58.471,
+    "hierarchy": [
+      {
+        "level": "BARRIO",
+        "name": "Núñez",
+        "id": "V1-C-1003697"
+      },
+      {
+        "level": "CIUDAD",
+        "name": "Capital Federal",
+        "id": "V1-B-6"
+      },
+      {
+        "level": "PAIS",
+        "name": "Argentina",
+        "id": "V1-A-1"
+      }
+    ]
+  },
+  "images": [
+    "https://imgar.zonapropcdn.com/avisos/.../730x532/....jpg"
+  ],
+  "contact": {
+    "agencyName": "Anunciante 1",
+    "publisherId": "10000001",
+    "whatsapp": null
+  },
+  "modifiedAt": "2026-11-25T11:48:25-0500",
+  "isDuplicate": false,
+  "status": "ONLINE",
+  "flags": []
+}

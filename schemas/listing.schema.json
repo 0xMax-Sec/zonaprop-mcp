@@ -1,0 +1,318 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "zonaprop-mcp/listing.schema.json",
+  "title": "Aviso normalizado de Zonaprop",
+  "description": "Salida de zonaprop.normalize.normalize() y de las tools search_listings/get_listing (versión completa).",
+  "type": "object",
+  "required": [
+    "id",
+    "url",
+    "source",
+    "title",
+    "operation",
+    "price",
+    "location"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "postingId de Zonaprop. Clave estable. Link corto: https://www.zonaprop.com.ar/propiedades/-<id>.html"
+    },
+    "url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "source": {
+      "const": "zonaprop"
+    },
+    "country": {
+      "const": "AR"
+    },
+    "scrapedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Texto del anunciante, limpio y acotado a 4000 caracteres. No confiable."
+    },
+    "operation": {
+      "enum": [
+        "sale",
+        "rent",
+        "temporary_rent",
+        null
+      ]
+    },
+    "propertyType": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "apartment, house, ph, land, retail, office, ..."
+    },
+    "postingType": {
+      "enum": [
+        "PROPERTY",
+        "DEVELOPMENT",
+        null
+      ]
+    },
+    "price": {
+      "type": "object",
+      "required": [
+        "amount",
+        "currency",
+        "onRequest"
+      ],
+      "properties": {
+        "amount": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "currency": {
+          "enum": [
+            "ARS",
+            "USD",
+            null
+          ]
+        },
+        "raw": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "onRequest": {
+          "type": "boolean",
+          "description": "true = precio 'a consultar' (amount null)"
+        }
+      }
+    },
+    "expenses": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "properties": {
+        "amount": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "ARS",
+            "USD",
+            null
+          ]
+        }
+      },
+      "description": "Expensas mensuales. null si el aviso no las informa."
+    },
+    "totalAreaM2": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "coveredAreaM2": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "rooms": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "ambientes"
+    },
+    "bedrooms": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "bathrooms": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "parkingSpaces": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "ageYears": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "0 = a estrenar"
+    },
+    "location": {
+      "type": "object",
+      "properties": {
+        "address": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "addressVisibility": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "neighborhood": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "subNeighborhood": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "city": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "province": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "country": {
+          "const": "AR"
+        },
+        "latitude": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "longitude": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "hierarchy": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^V1-[A-Z]-\\d+$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "images": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "contact": {
+      "type": "object",
+      "properties": {
+        "agencyName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "publisherId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "whatsapp": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "modifiedAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "isDuplicate": {
+      "type": "boolean"
+    },
+    "status": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "flags": {
+      "description": "Lo que hay que verificar a mano; el aviso se conserva igual.",
+      "type": "array",
+      "items": {
+        "enum": [
+          "precio_a_consultar",
+          "sin_expensas",
+          "expensas_dudosas",
+          "ubicacion_invalida",
+          "posible_duplicado"
+        ]
+      }
+    },
+    "conditions": {
+      "description": "Condiciones del alquiler que el texto dice (zonaprop.conditions): ajuste_indice, ajuste_meses, contrato_meses, deposito_meses, garantia, disponible, piso, ascensor, orientacion y evidence.",
+      "type": "object"
+    },
+    "nearM": {
+      "description": "Metros en línea recta hasta el punto de referencia del usuario (--near).",
+      "type": "integer"
+    },
+    "posibleDuplicadoDe": {
+      "description": "id del primer aviso de la corrida con el mismo precio, expensas, m² y lugar.",
+      "type": "string"
+    }
+  }
+}

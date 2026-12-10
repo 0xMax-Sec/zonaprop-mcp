@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "zonaprop-mcp/snapshot-listing.schema.json",
+  "title": "Registro del dataset data/*/listings.json",
+  "description": "Versión plana y en español, pensada para filtrar y comparar. Derivada del aviso normalizado.",
+  "type": "object",
+  "required": [
+    "id",
+    "zona",
+    "direccion",
+    "precioARS",
+    "url"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "zona": {
+      "enum": [
+        "Belgrano",
+        "Núñez",
+        "Vicente López",
+        "Las Cañitas"
+      ]
+    },
+    "subBarrio": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Sub-barrio o localidad (Belgrano R, Olivos, Lomas de Núñez...)"
+    },
+    "direccion": {
+      "type": "string"
+    },
+    "precioARS": {
+      "type": "integer",
+      "description": "Alquiler mensual sin expensas"
+    },
+    "expensasARS": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "null = no informadas o implausibles"
+    },
+    "totalARS": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "precioARS + expensasARS; null si no hay expensas"
+    },
+    "m2Cubiertos": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "precioPorM2": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "posibleDuplicadoDe": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "id del aviso que parece ser el mismo depto"
+    },
+    "notas": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

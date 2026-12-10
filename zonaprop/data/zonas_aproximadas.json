@@ -1,0 +1,36 @@
+{
+  "_fuente": "Tabla propia (2026-11-26) para zonas sin polígono oficial en barrios_caba.geojson. NO son límites oficiales.",
+  "_criterio": "Cada zona es un círculo APROXIMADO: centro = un punto de referencia conocido de la zona (plaza, estación, shopping) o, donde se indica, la mediana de las coordenadas de los avisos del corpus etiquetados con esa zona; radio = medio ancho típico de la zona según el uso habitual del nombre. Sirve para decidir qué consultar y qué tan cerca está un aviso, no para delimitar con precisión: un aviso a 100-200 m del borde del círculo puede estar igual 'en' la zona según a quién le preguntes.",
+  "circulos": {
+    "Abasto": {"lat": -34.6037, "lon": -58.4108, "radio_m": 700, "tipo": "barrio_zonaprop", "referencia": "Shopping Abasto (Av. Corrientes y Anchorena)", "oficial": "Balvanera"},
+    "Barrio Norte": {"lat": -34.5925, "lon": -58.4020, "radio_m": 1000, "tipo": "barrio_zonaprop", "referencia": "Av. Santa Fe entre Callao y Coronel Díaz (centro cerca de Av. Pueyrredón)", "oficial": "Recoleta"},
+    "Once": {"lat": -34.6093, "lon": -58.4063, "radio_m": 600, "tipo": "barrio_zonaprop", "referencia": "Plaza Miserere", "oficial": "Balvanera"},
+    "Congreso": {"lat": -34.6097, "lon": -58.3925, "radio_m": 500, "tipo": "barrio_zonaprop", "referencia": "Plaza del Congreso", "oficial": "Balvanera"},
+    "Tribunales": {"lat": -34.6019, "lon": -58.3851, "radio_m": 500, "tipo": "barrio_zonaprop", "referencia": "Plaza Lavalle", "oficial": "San Nicolas"},
+    "Centro / Microcentro": {"lat": -34.6040, "lon": -58.3750, "radio_m": 700, "tipo": "barrio_zonaprop", "referencia": "Florida y Corrientes", "oficial": "San Nicolas"},
+    "Parque Centenario": {"lat": -34.6066, "lon": -58.4357, "radio_m": 600, "tipo": "barrio_zonaprop", "referencia": "Parque Centenario (centro del parque)", "oficial": "Caballito"},
+    "Belgrano C": {"lat": -34.5622, "lon": -58.4554, "radio_m": 600, "tipo": "zona", "referencia": "mediana de 30 avisos 'Belgrano C' del corpus (junto a la estación Belgrano C)", "oficial": "Belgrano"},
+    "Belgrano R": {"lat": -34.5653, "lon": -58.4633, "radio_m": 700, "tipo": "zona", "referencia": "mediana de 18 avisos 'Belgrano R' del corpus", "oficial": "Belgrano"},
+    "Belgrano Chico": {"lat": -34.5580, "lon": -58.4447, "radio_m": 600, "tipo": "zona", "referencia": "mediana de 19 avisos 'Belgrano Chico' del corpus", "oficial": "Belgrano"},
+    "Barrio Chino": {"lat": -34.5585, "lon": -58.4505, "radio_m": 250, "tipo": "zona", "referencia": "Arribeños y Mendoza", "oficial": "Belgrano"},
+    "Las Cañitas": {"lat": -34.5700, "lon": -58.4330, "radio_m": 500, "tipo": "zona", "referencia": "Báez y Arévalo", "oficial": "Palermo"},
+    "Palermo Soho": {"lat": -34.5886, "lon": -58.4303, "radio_m": 700, "tipo": "zona", "referencia": "Plaza Serrano (Plazoleta Cortázar)", "oficial": "Palermo"},
+    "Palermo Hollywood": {"lat": -34.5835, "lon": -58.4375, "radio_m": 700, "tipo": "zona", "referencia": "Fitz Roy y Gorriti", "oficial": "Palermo"},
+    "Palermo Viejo": {"lat": -34.5878, "lon": -58.4253, "radio_m": 800, "tipo": "zona", "referencia": "Plaza Palermo Viejo", "oficial": "Palermo"},
+    "Palermo Chico": {"lat": -34.5800, "lon": -58.4060, "radio_m": 600, "tipo": "zona", "referencia": "Av. Figueroa Alcorta y Ortiz de Ocampo", "oficial": "Palermo"},
+    "Botánico": {"lat": -34.5825, "lon": -58.4175, "radio_m": 500, "tipo": "zona", "referencia": "Jardín Botánico", "oficial": "Palermo"},
+    "Cid Campeador": {"lat": -34.6080, "lon": -58.4460, "radio_m": 500, "tipo": "zona", "referencia": "Monumento al Cid Campeador (Gaona y Ángel Gallardo)", "oficial": "Caballito"},
+    "Parque Rivadavia": {"lat": -34.6185, "lon": -58.4345, "radio_m": 500, "tipo": "zona", "referencia": "Parque Rivadavia", "oficial": "Caballito"}
+  },
+  "_criterio_partes": "Zonas de Zonaprop que son una parte de UN barrio oficial y cuyo centro no está claro: se resuelven al barrio oficial completo (cubre de más, nunca de menos).",
+  "partes": {
+    "Almagro Norte": "Almagro",
+    "Almagro Sur": "Almagro",
+    "Caballito Norte": "Caballito",
+    "Caballito Sur": "Caballito",
+    "Flores Sur": "Flores",
+    "Floresta Norte": "Floresta",
+    "Lomas de Núñez": "Nuñez",
+    "Palermo Nuevo": "Palermo"
+  }
+}

@@ -1,0 +1,272 @@
+{
+  "verifiedAt": "2026-12-09",
+  "note": "Valores del body de POST /rplis-api/postings. 'verified': probado contra el sitio. Cualquier valor no verificado puede devolver HTTP 500.",
+  "tipoDeOperacion": [
+    {
+      "slug": "venta",
+      "value": "1",
+      "verified": true
+    },
+    {
+      "slug": "alquiler",
+      "value": "2",
+      "verified": true
+    },
+    {
+      "slug": "alquiler-temporal",
+      "value": "4",
+      "verified": true
+    }
+  ],
+  "tipoDePropiedad": [
+    {
+      "slug": "inmuebles",
+      "value": "",
+      "verified": true
+    },
+    {
+      "slug": "departamentos",
+      "value": "2",
+      "verified": true
+    },
+    {
+      "slug": "casas",
+      "value": "1",
+      "verified": true
+    },
+    {
+      "slug": "ph",
+      "value": "2001",
+      "verified": true
+    },
+    {
+      "slug": "terrenos",
+      "value": "26",
+      "verified": true
+    },
+    {
+      "slug": "locales-comerciales",
+      "value": "5",
+      "verified": true
+    },
+    {
+      "slug": "oficinas-comerciales",
+      "value": "4",
+      "verified": true
+    },
+    {
+      "slug": "campos",
+      "value": "14",
+      "verified": true
+    },
+    {
+      "slug": "quintas-vacacionales",
+      "value": "11",
+      "verified": true
+    },
+    {
+      "slug": "cocheras",
+      "value": "32",
+      "verified": true
+    },
+    {
+      "slug": "galpones",
+      "value": "8",
+      "verified": true
+    },
+    {
+      "slug": "bodegas-galpones",
+      "value": "8",
+      "verified": true
+    },
+    {
+      "slug": "fondos-de-comercio",
+      "value": "99",
+      "verified": true
+    },
+    {
+      "slug": "hoteles",
+      "value": "38",
+      "verified": true
+    },
+    {
+      "slug": "depositos",
+      "value": "45",
+      "verified": true
+    },
+    {
+      "slug": "consultorios",
+      "value": "10",
+      "verified": true
+    },
+    {
+      "slug": "edificios",
+      "value": "7",
+      "verified": true
+    }
+  ],
+  "moneda": [
+    {
+      "code": "ARS",
+      "value": "1",
+      "verified": true
+    },
+    {
+      "code": "USD",
+      "value": "2",
+      "verified": true
+    }
+  ],
+  "sort": [
+    {
+      "value": "relevance",
+      "verified": true
+    },
+    {
+      "value": "more_recent",
+      "verified": true
+    },
+    {
+      "value": "price_asc",
+      "verified": false
+    },
+    {
+      "value": "price_desc",
+      "verified": false
+    }
+  ],
+  "roomType": [
+    {
+      "slug": "balcon",
+      "value": "1000100",
+      "verified": true
+    },
+    {
+      "slug": "cocina",
+      "value": "1000133",
+      "verified": false
+    },
+    {
+      "slug": "living-comedor",
+      "value": "1000132",
+      "verified": false
+    },
+    {
+      "slug": "lavadero",
+      "value": "1000110",
+      "verified": false
+    },
+    {
+      "slug": "toilette",
+      "value": "1000117",
+      "verified": false
+    },
+    {
+      "slug": "dependencia",
+      "value": "1000105",
+      "verified": false
+    },
+    {
+      "slug": "suite",
+      "value": "1000106",
+      "verified": false
+    }
+  ],
+  "locationLevels": {
+    "rule": "El locationId de cada aviso tiene forma V1-<nivel>-<n>. Se manda UN solo campo de ubicación con <n>; si se mandan dos, el endpoint ignora el más específico.",
+    "B": {
+      "field": "province",
+      "examples": "provincia o CABA"
+    },
+    "C": {
+      "field": "city",
+      "examples": "barrio de CABA o partido/ciudad del GBA"
+    },
+    "D": {
+      "field": "zone",
+      "examples": "sub-barrio (Las Cañitas, Palermo Hollywood, Olivos)"
+    }
+  },
+  "locations": [
+    {
+      "slug": "capital-federal",
+      "name": "Capital Federal (CABA)",
+      "field": "province",
+      "value": "6",
+      "verified": true
+    },
+    {
+      "slug": "caba",
+      "name": "Capital Federal (CABA)",
+      "field": "province",
+      "value": "6",
+      "verified": true
+    },
+    {
+      "slug": "santa-fe",
+      "name": "Santa Fe (provincia)",
+      "field": "province",
+      "value": "25",
+      "verified": true
+    },
+    {
+      "slug": "palermo",
+      "name": "Palermo",
+      "field": "city",
+      "value": "1003694",
+      "verified": true
+    },
+    {
+      "slug": "belgrano",
+      "name": "Belgrano",
+      "field": "city",
+      "value": "1003652",
+      "verified": true
+    },
+    {
+      "slug": "nunez",
+      "name": "Núñez",
+      "field": "city",
+      "value": "1003697",
+      "verified": true
+    },
+    {
+      "slug": "villa-devoto",
+      "name": "Villa Devoto",
+      "field": "city",
+      "value": "1003658",
+      "verified": true
+    },
+    {
+      "slug": "las-canitas",
+      "name": "Las Cañitas (sub-barrio de Palermo)",
+      "field": "zone",
+      "value": "1199839",
+      "verified": true
+    },
+    {
+      "slug": "palermo-hollywood",
+      "name": "Palermo Hollywood (sub-barrio de Palermo)",
+      "field": "zone",
+      "value": "1003680",
+      "verified": true
+    },
+    {
+      "slug": "vicente-lopez",
+      "name": "Vicente López (partido, GBA Norte)",
+      "field": "city",
+      "value": "1005064",
+      "verified": true
+    }
+  ],
+  "mainFeatures": {
+    "CFT1": "rooms",
+    "CFT2": "bedrooms",
+    "CFT3": "bathrooms",
+    "CFT4": "toilets",
+    "CFT5": "ageYears",
+    "CFT7": "parkingSpaces",
+    "CFT100": "totalAreaM2",
+    "CFT101": "coveredAreaM2"
+  }
+}

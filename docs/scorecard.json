@@ -1,0 +1,39 @@
+{
+  "v0.5 (punto de partida)": {
+    "m": {
+      "trampas_sin_marcar": 7,
+      "control_marcado": 0,
+      "informa_cobertura": "no",
+      "oport_excel": 150,
+      "html_kb": 455,
+      "oport_dashboard": 81,
+      "movil_primera_ficha": "no",
+      "movil_scroll_horizontal": "no",
+      "movil_targets_chicos": 130,
+      "contraste_acento": 4.3,
+      "tests_ok": 488,
+      "tests_salteados": 0,
+      "mcp_tools": 8
+    },
+    "nota": "Versión 0.5.0, antes de tocar el motor y las salidas. Los tests de navegador todavía no corrían en los controles automáticos (faltaba Playwright), así que nada probaba el JavaScript del dashboard."
+  },
+  "v1.0": {
+    "m": {
+      "trampas_sin_marcar": 0,
+      "control_marcado": 0,
+      "informa_cobertura": "sí",
+      "oport_excel": 79,
+      "html_kb": 502,
+      "oport_dashboard": 79,
+      "movil_primera_ficha": "sí",
+      "movil_scroll_horizontal": "no",
+      "movil_targets_chicos": 1,
+      "contraste_acento": 5.18,
+      "tests_ok": 694,
+      "tests_salteados": 0,
+      "cond_min": 0.966,
+      "mcp_tools": 12
+    },
+    "nota": "Versión 1.0.0. Lo dudoso se marca y se cuenta, la respuesta informa la cobertura, el Excel y el dashboard comparten una sola definición de oportunidad, el dashboard se usa desde el celular y el texto de cada aviso se lee para extraer las condiciones del alquiler. Cuánto se puede confiar en esa lectura: docs/TECNICO.md."
+  }
+}

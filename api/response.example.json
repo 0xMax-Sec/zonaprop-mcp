@@ -1,0 +1,113 @@
+{
+  "_note": "Respuesta recortada de POST /rplis-api/postings (2026-11-25). La real trae ~60 claves de nivel superior y 30 avisos; acá van las que usa el normalizador y un aviso real.",
+  "paging": {
+    "currentPage": 1,
+    "lastPage": false,
+    "limit": 30,
+    "total": 149,
+    "totalPages": 5
+  },
+  "listPostings": [
+    {
+      "postingId": "60647294",
+      "title": "Alquiler de Departamento 2 Ambientes con Balcón | Apto Profesional",
+      "url": "/propiedades/clasificado/alclapin-alquiler-de-departamento-2-ambientes-con-balcon-apto-60647294.html",
+      "postingType": "PROPERTY",
+      "realEstateType": {
+        "name": "Departamentos",
+        "realEstateTypeId": "2"
+      },
+      "priceOperationTypes": [
+        {
+          "operationType": {
+            "name": "Alquiler",
+            "operationTypeId": "2"
+          },
+          "prices": [
+            {
+              "amount": 600000,
+              "currency": "$",
+              "currencyId": "1",
+              "formattedAmount": "600.000"
+            }
+          ]
+        }
+      ],
+      "expenses": {
+        "amount": 140000,
+        "currency": "$",
+        "currencyId": null,
+        "formattedAmount": "140.000"
+      },
+      "mainFeatures": {
+        "CFT100": {
+          "label": "Superficie total",
+          "value": "32"
+        },
+        "CFT101": {
+          "label": "Superficie cubierta",
+          "value": "30"
+        },
+        "CFT1": {
+          "label": "Ambientes",
+          "value": "2"
+        },
+        "CFT2": {
+          "label": "Dormitorio",
+          "value": "1"
+        },
+        "CFT3": {
+          "label": "Baño",
+          "value": "1"
+        },
+        "CFT5": {
+          "label": "Antigüedad",
+          "value": "40"
+        }
+      },
+      "publisher": {
+        "name": "Anunciante 1",
+        "publisherId": "10000001"
+      },
+      "postingLocation": {
+        "address": {
+          "name": "Av Cabildo al 4200",
+          "visibility": "EXACT"
+        },
+        "location": {
+          "label": "BARRIO",
+          "name": "Núñez",
+          "locationId": "V1-C-1003697",
+          "parent": {
+            "label": "CIUDAD",
+            "name": "Capital Federal",
+            "locationId": "V1-B-6",
+            "parent": {
+              "label": "PAIS",
+              "name": "Argentina",
+              "locationId": "V1-A-1",
+              "parent": null
+            }
+          }
+        },
+        "postingGeolocation": {
+          "geolocation": {
+            "latitude": -34.545,
+            "longitude": -58.471
+          }
+        }
+      },
+      "visiblePictures": {
+        "pictures": [
+          {
+            "url730x532": "https://imgar.zonapropcdn.com/avisos/.../730x532/....jpg",
+            "url360x266": "..."
+          }
+        ]
+      },
+      "avisoDuplicado": "aviso_sinduplicado_60647294",
+      "modified_date": "2026-11-25T11:48:25-0500",
+      "status": "ONLINE"
+    }
+  ]
+}

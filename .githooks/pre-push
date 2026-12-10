@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Se activa con: git config core.hooksPath .githooks   (lo hace scripts/setup.sh)
+# Saltearlo (git push --no-verify) deja el control sólo en CI: no lo hagas costumbre.
+exec bash "$(git rev-parse --show-toplevel)/scripts/gate.sh" all

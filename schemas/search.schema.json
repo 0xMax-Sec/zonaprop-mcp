@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "zonaprop-mcp/search.schema.json",
+  "title": "Especificación y resultado de una búsqueda guardada (data/*/search.json)",
+  "type": "object",
+  "required": [
+    "question",
+    "runAt",
+    "criteria",
+    "requests",
+    "results"
+  ],
+  "properties": {
+    "question": {
+      "type": "string"
+    },
+    "runAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "criteria": {
+      "type": "object"
+    },
+    "requests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "zona": {
+            "type": "string"
+          },
+          "body": {
+            "type": "object"
+          },
+          "siteTotal": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "exclusions": {
+      "type": "object"
+    },
+    "results": {
+      "type": "object"
+    }
+  }
+}

@@ -1,0 +1,370 @@
+<div align="center">
+
+# zonaprop-mcp
+
+**Buscá dónde vivir en Zonaprop desde tu asistente de IA o la terminal,<br>y decidí con los datos que el portal no te muestra.**
+
+[![Gate CI](https://github.com/0xMax-Sec/zonaprop-mcp/actions/workflows/gate.yml/badge.svg)](https://github.com/0xMax-Sec/zonaprop-mcp/actions/workflows/gate.yml)
+[![CodeQL](https://github.com/0xMax-Sec/zonaprop-mcp/actions/workflows/codeql.yml/badge.svg)](https://github.com/0xMax-Sec/zonaprop-mcp/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/0xMax-Sec/zonaprop-mcp/badge)](https://securityscorecards.dev/viewer/?uri=github.com/0xMax-Sec/zonaprop-mcp)
+[![Versión](https://img.shields.io/github/v/release/0xMax-Sec/zonaprop-mcp?label=versi%C3%B3n&color=C2410C)](https://github.com/0xMax-Sec/zonaprop-mcp/releases/latest)
+![Licencia MIT](https://img.shields.io/badge/licencia-MIT-0F766E)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/portada/escritorio-oscuro.png">
+  <img src="docs/img/portada/escritorio-claro.png" width="920"
+       alt="Dashboard: avisos ordenados por prioridad y mapa coloreado según el precio de cada aviso contra su zona">
+</picture>
+
+**[Probá la demo en vivo](https://0xmax-sec.github.io/zonaprop-mcp/)**
+
+<sub>El dashboard que genera cada búsqueda, con datos de ejemplo anonimizados
+([`examples/salidas/`](examples/salidas/)).</sub>
+
+[Instalación](#en-dos-pasos) ·
+[Cómo se usa](#tres-formas-de-usarlo) ·
+[Excel y dashboard](#salidas-excel-de-seguimiento-y-dashboard-con-mapa) ·
+[Tools MCP](#tools-y-prompts-del-servidor-mcp) ·
+[Seguridad y controles](#seguridad-y-controles-automáticos) ·
+[Uso responsable](#uso-responsable)
+
+</div>
+
+---
+
+## En dos pasos
+
+```bash
+pipx install git+https://github.com/0xMax-Sec/zonaprop-mcp   # o: uv tool install git+https://…
+zonaprop install     # lo registra en Claude Code, Cursor, Codex, Gemini CLI…
+```
+
+Para comprobar que Zonaprop responde desde tu red, `zonaprop probe` tiene que dar `"ok": true`. Si da
+`"blocked": true`, mirá [Cloudflare](docs/TECNICO.md#cloudflare-si-probe-da-blocked).
+
+Después, en tu asistente:
+
+> *Buscame un 2 ambientes con balcón en Belgrano o Núñez, hasta $1.300.000 con expensas, que no prohíba mascotas.*
+
+O directo en la terminal:
+
+```bash
+zonaprop search --operation rent --type depto --rooms 2 --currency ars --total-max 1300000 \
+  --area "belgrano,nunez+300m" --need balcon --avoid-no mascotas --pages 5 --open
+```
+
+Las dos formas terminan igual: los mejores candidatos con su link, qué se descartó y por qué, un Excel de seguimiento
+y el dashboard con mapa.
+
+## Qué hace distinto
+
+| En el portal | Con `zonaprop-mcp` |
+|---|---|
+| El barrio lo carga el anunciante: 1 de cada 4 avisos de "Belgrano" está fuera del barrio (26,6 % de 252 medidos). | **`--area "belgrano+300m"`**: el polígono oficial de CABA más el margen que elijas, o un radio alrededor de un punto. |
+| Filtros de casilla que pierden lo que el aviso sólo dice en el texto. | **14 atributos leídos del texto**, con negaciones ("no se aceptan mascotas") y la frase citada. ≥ 95 % de acierto sobre 264 avisos etiquetados a mano. |
+| Tope de precio sin expensas, monedas mezcladas y "Reservado" a $1. | **Presupuesto total con expensas.** Lo absurdo se descarta y lo dudoso se **marca**: expensas mal cargadas, precio a consultar, ubicación inválida, posible duplicado. |
+| Ajuste, depósito y garantías enterrados en la descripción. | **Condiciones del alquiler** extraídas con su evidencia, **cuánto necesitás para entrar** y la **distancia a tu trabajo o facultad** (`--near`). |
+| Volver a buscar a mano para ver qué cambió. | **`zonaprop watch`**: sólo los avisos nuevos y las bajas de precio de tus búsquedas guardadas. |
+| Una lista con 30 avisos por página. | **Excel** que conserva tus notas entre corridas y **dashboard** con mapa, Subte y comparador. La respuesta dice cuántas páginas quedaron sin leer. |
+
+### También en el celular
+
+<p align="center">
+  <img src="docs/img/portada/celular-claro.png" width="270" alt="Dashboard en el celular, tema claro: la lista de avisos primero">
+  &nbsp;&nbsp;
+  <img src="docs/img/portada/celular-oscuro.png" width="270" alt="Dashboard en el celular, tema oscuro">
+</p>
+
+### Medido, no prometido
+
+Cada versión se mide con la misma vara: [`docs/SCORECARD.md`](docs/SCORECARD.md). De 7 casos reales dudosos que la
+v0.5 dejaba pasar sin marcar, hoy pasan 0. El Excel y el dashboard marcaban 150 y 81 "oportunidades" sobre los mismos
+264 avisos y hoy marcan las mismas 79. En el celular no se veía ningún aviso al abrir. Cuánto se puede confiar en cada
+dato extraído del texto, con sus límites:
+[`docs/TECNICO.md`](docs/TECNICO.md#condiciones-del-alquiler-cuánto-se-puede-confiar).
+
+| Antes (v0.5) | Después (v1.0) |
+|:---:|:---:|
+| <img src="docs/img/antes/celular-claro.png" width="270" alt="Celular antes: al abrir sólo se ven filtros"> | <img src="docs/img/despues/celular-claro.png" width="270" alt="Celular después: el primer aviso se ve al abrir"> |
+
+<sub>La versión anterior mostraba arriba una banda con la marca del portal. Se quitó: el proyecto no tiene relación con Zonaprop.</sub>
+
+---
+
+## Instalación en detalle
+
+Necesitás **Python 3.11+**. `pipx install` (o `uv tool install`) deja los comandos `zonaprop` y `zonaprop-mcp`;
+`zonaprop install` los conecta con tus asistentes.
+
+### Qué toca `zonaprop install`
+
+Enlaza `zonaprop` y `zonaprop-mcp` en `~/.local/bin`, instala la skill `/zonaprop-asesor` y registra el servidor MCP
+con rutas absolutas, sin pisar tus otras tools, en todos los clientes que encuentra:
+
+| Cliente | Transporte | Qué configura |
+|---|---|---|
+| Claude Code | `stdio` | `~/.claude.json` + skill `~/.claude/skills/zonaprop-asesor` |
+| Claude Desktop | `stdio` | `claude_desktop_config.json` (Linux / macOS / Windows) |
+| Antigravity (IDE y CLI) | `stdio` | `~/.gemini/antigravity/mcp_config.json` + `~/.gemini/config/skills/` |
+| Gemini CLI | `stdio` | `~/.gemini/settings.json` |
+| Codex CLI | `stdio` | `~/.codex/config.toml` + `~/.agents/skills/` |
+| OpenCode | `stdio` | `~/.config/opencode/opencode.json` |
+| GitHub Copilot CLI | `stdio` | `~/.copilot/mcp-config.json` |
+| Cursor | `stdio` | `~/.cursor/mcp.json` |
+
+- Para ver qué tocaría en tu máquina sin escribir nada: `zonaprop install --dry-run`.
+- Para deshacerlo: `zonaprop install --uninstall`.
+
+### Clientes remotos (ChatGPT web)
+
+```bash
+ZP_MCP_TOKEN=<secreto> zonaprop mcp --http --port 8765 --allow-host <tu-dominio>
+```
+
+- Sirve Streamable HTTP en `http://127.0.0.1:8765/mcp`: ponelo detrás de tu túnel HTTPS.
+- `ZP_MCP_TOKEN` es obligatorio (16 caracteres o más) y el cliente tiene que mandar `Authorization: Bearer <token>`.
+- No reescribas el encabezado `Host` en el túnel.
+
+### Para desarrollar
+
+```bash
+git clone https://github.com/0xMax-Sec/zonaprop-mcp && cd zonaprop-mcp
+bash scripts/setup.sh
+.venv/bin/zonaprop install     # opcional: registra este checkout en tus asistentes
+```
+
+`scripts/setup.sh` crea `.venv`, instala el paquete con las dependencias de desarrollo, baja Chromium para los tests
+del dashboard (~130 MB, una sola vez), activa el hook `pre-push`, corre todos los controles automáticos (el *gate*,
+ver [Seguridad y controles automáticos](#seguridad-y-controles-automáticos)) y termina con `zonaprop probe`.
+En Windows: Git Bash o WSL.
+
+---
+
+## Tres formas de usarlo
+
+### A. Asesor guiado desde tu asistente
+
+Abrí tu asistente desde cualquier carpeta e invocá `/zonaprop-asesor` (o el prompt MCP `asesor_zonaprop`, o
+simplemente pedilo conversando). Antes de buscar te pregunta lo que falte:
+
+- **Operación y tipo de inmueble:** alquiler, venta o temporario · depto, casa, PH, galpón, depósito, local, oficina,
+  consultorio, cochera, terreno.
+- **Uso:** habitacional, profesional (exige apto profesional) o comercial.
+- **Tamaño y presupuesto:** ambientes, m² mínimos, tope sin expensas o presupuesto total con expensas.
+- **Lo fino:** amoblado o sin amoblar, mascotas, balcón, cochera, terraza.
+
+Al terminar te abre el Excel de seguimiento y el dashboard.
+
+Pedidos directos que también funcionan:
+
+> *"Buscame departamentos de 2 o 3 ambientes sin amoblar en alquiler en Belgrano y Núñez + 300 m, hasta $1.300.000 contando expensas, que no prohíban mascotas, y abrime el Excel y el mapa."*
+
+> *"Necesito alquilar un galpón o depósito comercial de al menos 250 m² en Capital Federal. Mostrame las mejores opciones por m²."*
+
+> *"Buscame un 2 ambientes apto profesional en Palermo o Colegiales + 200 m para consultorio y armame el tablero."*
+
+Más pedidos de ejemplo y cómo se resuelven: [`examples/prompts.md`](examples/prompts.md).
+
+### B. Desde la terminal
+
+Mientras recorre zonas y páginas respetando el rate limit del sitio, la CLI muestra una barra de progreso en `stderr`
+(no ensucia `stdout` cuando redirigís `--json > archivo.json`).
+
+```bash
+# Búsqueda recomendada: filtros propios y, al terminar, abre el Excel y el dashboard
+zonaprop search --operation rent --type depto --rooms-min 2 --rooms-max 3 \
+  --currency ars --total-max 1300000 --area "belgrano,nunez+300m" \
+  --need balcon --avoid-no mascotas --without amoblado --pages 5 --open
+
+# Búsqueda comercial / industrial
+zonaprop search --operation rent --type galpon --usage comercial \
+  --location capital-federal --m2-min 250 --pages 5 --open
+
+# También podés partir de una URL armada en el navegador
+zonaprop search https://www.zonaprop.com.ar/departamentos-alquiler-nunez.html \
+  --rooms 2 --need balcon --currency ars --price-lt 1300000 --pages 10
+```
+
+#### Flags principales de `zonaprop search` y `zonaprop new`
+
+| Flag | Qué controla | Ejemplos |
+|---|---|---|
+| `--operation` | Tipo de operación | `rent`, `sale`, `temporary_rent` |
+| `--type` | Tipo de inmueble (singular, plural o alias) | `depto`, `casa`, `ph`, `galpon`, `deposito`, `local`, `oficina`, `consultorio`, `cochera`, `terreno` |
+| `--usage` | Uso previsto | `habitacional`, `profesional` *(exige apto profesional)*, `comercial` |
+| `--area` | Polígono oficial de CABA + margen, o círculo *(recomendado)* | `"belgrano+300m"`, `"palermo,colegiales+200m"`, `"-34.56,-58.45 r=1200m"` |
+| `--location` | Ubicación fuera de CABA o ID puntual | `vicente-lopez`, `capital-federal`, `V1-C-1003694` |
+| `--rooms` / `--rooms-min` / `--rooms-max` | Cantidad de ambientes | `--rooms 2`, `--rooms-min 2 --rooms-max 3` |
+| `--m2-min` / `--m2-max` | Superficie cubierta en m² | `--m2-min 45 --m2-max 90` |
+| `--bedrooms-min` / `--bathrooms-min` / `--garages-min` | Dormitorios, baños y cocheras mínimas | `--bedrooms-min 2 --garages-min 1` |
+| `--price-lt` / `--price-max` / `--price-min` | Precio sin expensas (`<` estricto o `<=` inclusivo) | `--price-lt 1100000` |
+| `--expenses-max` / `--total-max` | Tope de expensas o de **alquiler + expensas** | `--total-max 1300000` |
+| `--currency` | Moneda del filtro | `ars` *(default alquiler)*, `usd` *(default venta)* |
+| `--need` | El texto del aviso tiene que confirmarlo | `--need balcon --need luminoso` |
+| `--avoid-no` | Descarta sólo los que dicen que no | `--avoid-no mascotas` |
+| `--without` | Descarta los que confirman el atributo (p. ej. sin amoblar) | `--without amoblado` |
+| `--pages` | Páginas de 30 avisos por cada zona consultada (~2–4 s por página; por defecto 1 en `search`, 3 en `new`) | `--pages 10` |
+| `--json` / `--no-progress` | Salida JSON completa / sin barra de progreso | `--json > avisos.json` |
+| `--tracker` / `--dashboard` / `--open` *(sólo `search`)* | Genera el Excel, el dashboard, o los genera y los abre | `--tracker seg.xlsx --dashboard mapa.html --open` |
+| `--near` *(sólo `search`)* | Tu punto de referencia: suma la distancia en línea recta de cada aviso. No filtra | `--near "-34.5627,-58.4563"` |
+| `--save` *(sólo `search`)* | Guarda la búsqueda con un nombre para `zonaprop watch` | `--save belgrano-2amb` |
+
+#### Novedades y bajas de precio
+
+```bash
+# Guardá la búsqueda con un nombre; después, sólo lo nuevo y las bajas de precio de todas las guardadas
+zonaprop search --operation rent --type depto --area "belgrano+300m" --rooms 2 --total-max 1300000 --save belgrano-2amb
+zonaprop watch                        # --notify avisa en el escritorio; --list y --remove NOMBRE las administran
+
+# Sin guardarla: sólo lo publicado desde la corrida anterior de esa misma búsqueda (la 1ra fija la base)
+zonaprop new --operation rent --type depto --area "las-canitas+200m" --rooms 2 --total-max 1300000
+
+zonaprop drops --since 2026-11-25     # avisos que bajaron de precio entre corridas
+zonaprop history 60647294             # historial de precio y expensas de un aviso
+zonaprop export mis-avisos.csv        # exporta la base local completa (.csv o .jsonl)
+```
+
+Para que `watch` corra solo todas las mañanas (systemd o cron): [`docs/TECNICO.md`](docs/TECNICO.md#novedades-automáticas).
+
+### C. Consultas sin red sobre el relevamiento de ejemplo
+
+Con el repo clonado tenés un relevamiento de ejemplo (`data/2026-11-25_deptos-2amb-balcon/`, 545 departamentos) para
+probar filtros sin salir a internet:
+
+```bash
+D=data/2026-11-25_deptos-2amb-balcon/listings.json
+python3 scripts/query.py "$D" --zona Núñez --max-total 1100000 --sort total --limit 10
+python3 scripts/query.py "$D" --zona Belgrano --min-m2 45 --sort precio_m2
+```
+
+---
+
+## Salidas: Excel de seguimiento y dashboard con mapa
+
+Para verlas sin instalar nada: la [demo en vivo](https://0xmax-sec.github.io/zonaprop-mcp/) es el dashboard de ejemplo, y el
+Excel está en [`ejemplo_seguimiento.xlsx`](examples/salidas/ejemplo_seguimiento.xlsx). Son datos reales anonimizados.
+
+Las dos salidas usan las mismas definiciones, así que dan los mismos números: "vs. zona" compara el `$/m²` del aviso
+contra la mediana de su zona (sub-barrio o barrio) en la misma moneda, y sólo si la zona tiene al menos 5 avisos.
+Oportunidad = 10 % o más por debajo. La medición está en [`docs/SCORECARD.md`](docs/SCORECARD.md).
+
+**Excel de seguimiento**
+
+- Hoja `Avisos`: primero lo que se compara (total con expensas, precio, m², vs. zona), después las novedades y lo
+  que hay que verificar, el Subte más cercano, links a Zonaprop y Google Maps, y tus columnas: estado, visita,
+  puntaje y notas.
+- Al regenerar el mismo archivo conserva tus estados, notas y las columnas que hayas agregado, y marca *Nuevo*,
+  *Bajó de precio* o *Ya no publicado*.
+- Suma lo que el portal no deja comparar: *Para entrar (estimado)*, la distancia a tu punto y las condiciones del
+  alquiler que dice el aviso.
+- Hoja `Resumen`: medianas y percentiles por zona, tu seguimiento, top de oportunidades y 2 gráficos.
+
+**Dashboard con mapa**
+
+- Un solo archivo HTML, claro u oscuro según el sistema, que funciona en el celular.
+- Fichas ordenadas por tu prioridad, con el puntaje desglosado. El orden usa el total con expensas.
+- Tu lista (*Visitar / Visitado / Descartado*, con una nota por aviso) y comparador de hasta 4 avisos que muestra
+  sólo en qué difieren.
+- Mapa con los 15 mejores numerados y coloreados por "vs. zona", Subte de CABA sin conexión, capas en vivo
+  (colectivos, bares y cafés, educación, estacionamientos, parques) y tu punto de referencia con radio en metros.
+
+Cada hoja y cada panel, en detalle: [`docs/TECNICO.md`](docs/TECNICO.md#salidas-en-detalle).
+
+---
+
+## Tools y prompts del servidor MCP
+
+| Tool / prompt | Descripción |
+|---|---|
+| `asesor_zonaprop(pedido_inicial?)` *(prompt)* | Entrevista guiada para definir criterios, correr la búsqueda y abrir el Excel y el dashboard. |
+| `catalog_info()` | Catálogo de operaciones, tipos habitacionales y comerciales, usos, atributos y sintaxis de `area`. |
+| `search_listings(...)` | Busca avisos con todos los filtros propios (`area`, `need`, `avoid_no`, `exclude`, `usage`, `total_max`, `m2_min`…) y los guarda en la base local. |
+| `export_outputs(search_key, name?, tracker?, dashboard?, open_files?)` | Genera el Excel de seguimiento y el dashboard en `~/.zonaprop/salidas/` (y los abre si `open_files=True`). |
+| `new_listings(...)` | Sólo los avisos nuevos desde la corrida anterior de esa misma búsqueda. |
+| `save_search(search_key, name)` · `saved_searches(remove?)` | Guarda la búsqueda recién corrida con un nombre (tope 10) · las lista o quita una. |
+| `check_updates(max_pages?)` | Novedades de todas las guardadas: avisos nuevos por búsqueda y bajas de precio detectadas ahora. |
+| `compare_listings(listing_ids)` | De 2 a 4 avisos lado a lado (costo, tamaño, $/m², Subte, atributos, qué verificar) y en qué difieren. |
+| `get_listing(listing_id)` | Ficha completa de un aviso + historial de precios. |
+| `price_history(listing_id)` | Cambios de precio y expensas de un aviso entre corridas. |
+| `price_drops(since?, include_increases?, limit?)` | Avisos que bajaron de precio entre corridas, de mayor a menor baja. |
+| `db_stats()` | Estado de la base local (`~/.zonaprop/zonaprop.db`). |
+
+---
+
+## Seguridad y controles automáticos
+
+```mermaid
+flowchart LR
+    A["CLI / Agente MCP"] --> B["urlparse + service.resolve"]
+    B --> C["client (curl_cffi · rate limit)"]
+    C --> D["normalize (clean_text · validación URL)"]
+    D --> E["geo (48 barrios CABA) + attributes (14 detectores)"]
+    E --> F[("SQLite local + historial")]
+    E --> G["tracker.py (Excel de seguimiento)"]
+    E --> H["dashboard.py (.html + CSP SHA-256)"]
+```
+
+Todo texto de un aviso (título, dirección, descripción, inmobiliaria) se trata como **dato no confiable**: se limpia y
+se acota antes de llegar al agente, y nunca se escribe como fórmula en el Excel ni como HTML en el dashboard. Los
+archivos se escriben con reemplazo atómico y sin seguir symlinks. El control de cada frontera está en
+[`docs/TECNICO.md`](docs/TECNICO.md#fronteras-de-confianza) y las revisiones en [`REVIEW.md`](REVIEW.md).
+
+Antes de cada push y en GitHub Actions corre `bash scripts/gate.sh`, el *gate*: 9 controles bloqueantes (lint y
+complejidad, tests con cobertura, código duplicado, datos y catálogos, fronteras de confianza, análisis estático,
+dependencias vulnerables, techos de versión y secretos). Umbrales y cómo se probó: [`gates/README.md`](gates/README.md).
+
+En GitHub, además:
+
+| Qué | Cuándo | Para qué |
+|---|---|---|
+| [`gate`](.github/workflows/gate.yml) | push a `main` y cada PR | los 9 controles en Python 3.11 a 3.15 |
+| [`codeql`](.github/workflows/codeql.yml) | push a `main`, cada PR y una vez por semana | análisis estático de GitHub sobre el código y los workflows |
+| [`dependency-review`](.github/workflows/dependency-review.yml) | cada PR | frena dependencias nuevas con vulnerabilidades conocidas de severidad media o más |
+| [`scorecard`](.github/workflows/scorecard.yml) | push a `main` y una vez por semana | nota pública de OpenSSF sobre las prácticas del repo |
+| [`release`](.github/workflows/release.yml) | al pushear un tag `vX.Y.Z` | arma el paquete, firma su procedencia y publica el release |
+| [`pages`](.github/workflows/pages.yml) | cuando cambia el ejemplo | publica la demo del dashboard |
+| Dependabot, alertas de secretos y protección de push | siempre | actualizaciones semanales y bloqueo de secretos antes de que entren |
+
+Las acciones de terceros van fijadas por hash de commit; los workflows arrancan con permisos de sólo lectura y cada job
+pide sólo lo que necesita escribir. Para avisar de
+una vulnerabilidad: [`SECURITY.md`](SECURITY.md). Para verificar la procedencia de un paquete descargado del release:
+`gh attestation verify zonaprop_mcp-*.whl --repo 0xMax-Sec/zonaprop-mcp`.
+
+---
+
+## Problemas comunes
+
+| Síntoma | Solución |
+|---|---|
+| `zonaprop: command not found` | Con pipx: `pipx ensurepath` y abrí otra terminal. Con el repo clonado: `.venv/bin/zonaprop install` (enlaza en `~/.local/bin`) o `source .venv/bin/activate`. |
+| `"blocked": true` o `HTTP 403` al buscar | Cloudflare frenó el pedido automatizado. Bajá el ritmo (`ZP_MIN_DELAY=4 ZP_MAX_DELAY=8`), esperá y probá más tarde desde tu conexión habitual. La herramienta no intenta saltear la protección ni resolver captchas: [`docs/TECNICO.md` § Cloudflare](docs/TECNICO.md#cloudflare-si-probe-da-blocked). |
+| `Ubicación '...' todavía no aprendida` | Pasá la URL de Zonaprop de esa zona o corré `zonaprop learn https://www.zonaprop.com.ar/inmuebles-alquiler-<provincia>.html --pages 10`. |
+| `'...' es ambiguo` | Hay varias localidades con ese nombre; pasá el código exacto que te sugiere el mensaje (`--location V1-C-1003694`). |
+| El asistente no toma un cambio reciente del repo | Reiniciá la ventana del cliente (Claude Code, Antigravity, Cursor) para recargar el proceso `zonaprop-mcp`. |
+
+---
+
+## Mapa del repositorio
+
+| Ruta | Contenido |
+|---|---|
+| [`zonaprop/`](zonaprop/) · [`tests/`](tests/) · [`pyproject.toml`](pyproject.toml) | Paquete Python (CLI `zonaprop` + servidor `zonaprop-mcp`) y tests offline y en vivo (`ZP_LIVE=1`). |
+| [`examples/salidas/`](examples/salidas/) · [`examples/prompts.md`](examples/prompts.md) | Excel y dashboard de ejemplo (anonimizados) y pedidos de ejemplo. |
+| [`api/endpoint.md`](api/endpoint.md) · [`api/catalogs.json`](api/catalogs.json) | Contrato del endpoint interno `/rplis-api/postings` y catálogos verificados. |
+| [`schemas/`](schemas/) | JSON Schemas (draft 2020-12) de avisos, búsquedas y snapshots. |
+| [`docs/ESTRUCTURA.md`](docs/ESTRUCTURA.md) · [`docs/TECNICO.md`](docs/TECNICO.md) · [`docs/TESTING.md`](docs/TESTING.md) | Qué es cada archivo · detalle técnico (salidas, fronteras de confianza, Cloudflare, variables de entorno) · cómo probar. |
+| [`gates/README.md`](gates/README.md) · [`REVIEW.md`](REVIEW.md) | Los controles del gate (probado con 12 roturas inyectadas) y el historial de revisiones. |
+| [`AGENTS.md`](AGENTS.md) · [`CLAUDE.md`](CLAUDE.md) | Instrucciones operativas para agentes de IA. |
+
+---
+
+## Uso responsable
+
+Herramienta pensada para **uso personal y a bajo ritmo** (1 request cada 2 a 4 segundos, con piso duro en código).
+Consulta un endpoint interno no oficial de Zonaprop, y los términos del sitio seguramente prohíben la extracción
+automatizada: no paralelices corridas masivas ni redistribuyas datos de contacto de anunciantes. Si el sitio cambia su
+contrato, puede requerir ajustes. Los datos de ejemplo y de prueba de este repo están anonimizados (sin nombres,
+matrículas, usuarios, alturas exactas ni domicilios de anunciantes) y el gate lo controla; los ids y los links a
+Zonaprop son reales.
+
+Proyecto independiente, sin relación comercial ni institucional con Zonaprop, Navent ni QuintoAndar. Distribuido bajo licencia [MIT](LICENSE).
