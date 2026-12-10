@@ -300,3 +300,56 @@ def test_measure_geo_sobre_el_corpus():
     assert m["dentro"] + m["fuera"] == 252 and sum(m["fuera_por_distancia"].values()) == m["fuera"]
     assert sum(m["fuera_por_barrio_oficial"].values()) == m["fuera"]
     assert m["dentro"] > m["fuera"] > 0
+
+
+# ---- bordes de entrada y de datos -----------------------------------------------------------------------
+def test_polygon_con_anillo_abierto_se_cierra_solo():
+    abierto = square(-34.6, -58.44, 0.01)[:-1]          # sin repetir el primer vértice, como lo mandan algunas fuentes
+    p = Polygon.from_geojson("X", {"type": "Polygon", "coordinates": [abierto]})
+    assert p.contains(-34.6, -58.44) and not p.contains(-34.6, -58.46)
+    assert p.distance_m(-34.6, -58.4525) == pytest.approx(0.0025 * geo._KX, rel=0.01)  # a la arista de cierre (borde oeste)
+
+
+@pytest.mark.parametrize("radius", [0, -50.0, geo.MAX_RADIUS_M + 1])
+def test_area_directa_rechaza_radio_fuera_de_rango(radius):
+    with pytest.raises(ValueError, match="Radio fuera de rango"):
+        Area(circles=(Circle(-34.56, -58.45, radius),))
+
+
+@pytest.mark.parametrize("spec", ["-95,-58.4 r=300m", "-34.5,-181 r=300m", "91.0,-58.4 r=300m"])
+def test_spec_circulo_con_coordenadas_imposibles(spec):
+    with pytest.raises(ValueError, match="Coordenadas inválidas"):
+        area_from_spec(spec)
+
+
+def test_spec_ignora_segmentos_vacios_entre_comas():
+    assert area_from_spec("belgrano,,colegiales,").barrios == ("Belgrano", "Colegiales")
+
+
+def test_query_scope_de_un_circulo_en_el_rio_avisa_que_no_toca_caba():
+    area = area_from_spec("-34.45,-58.30 r=300m")        # Río de la Plata, a ~15 km de la costa porteña
+    s = query_scope(area)
+    assert s.fields == [] and s.barrios == []
+    assert any("no toca ningún barrio de CABA" in w for w in s.warnings)
+
+
+def test_area_drawing_de_un_circulo_trae_el_circulo_y_no_poligonos():
+    d = geo.area_drawing(area_from_spec("-34.56,-58.45 r=1200m +200m"))
+    assert d["circle"] == {"lat": -34.56, "lon": -58.45, "radius_m": 1200.0}
+    assert "geometry" not in d and d["margin_m"] == 200
+
+
+def test_query_scope_barrio_sin_id_ni_vecinos_con_id_consulta_toda_caba(monkeypatch):
+    tablas = {**geo._tables(), "city_of": {}}            # ningún barrio tiene id: caso límite de datos incompletos
+    monkeypatch.setattr(geo, "_tables", lambda: tablas)
+    fields, warnings, covered, names = geo._scope.__wrapped__(area_from_spec("belgrano"))
+    assert fields == (("province", "6"),) and names == ("Capital Federal",)
+    assert any("no tiene id en Zonaprop ni vecinos con id" in w for w in warnings) and covered == (BELGRANO,)
+
+
+def test_query_scope_barrio_de_zonaprop_sin_centro_se_avisa_y_no_se_evalua(monkeypatch):
+    tablas = {**geo._tables(), "unofficial": {"Barrio Fantasma": "999999"}}   # id de Zonaprop sin círculo aproximado
+    monkeypatch.setattr(geo, "_tables", lambda: tablas)
+    fields, warnings, _covered, _names = geo._scope.__wrapped__(area_from_spec("belgrano+300m"))
+    assert ("city", "999999") not in fields
+    assert any("Barrio Fantasma" in w and "no tiene centro aproximado" in w for w in warnings)

@@ -544,3 +544,76 @@ def test_one_malformed_listing_does_not_abort_a_search_or_the_other_saved_search
     assert normalize(broken)["totalAreaM2"] is None
     svc = ZonapropService(store, FakeClient([[page([broken, _rent("1")])]]))
     assert len(svc.run(svc.resolve(operation="rent", location="belgrano"))["items"]) == 2
+
+
+# -- bordes de entrada y de datos incompletos -----------------------------------------------------------------
+def _learn_orphans(store, *rows):
+    """Ubicaciones aprendidas con (location_id, parent_id) a mano: cadenas de padres rotas o circulares."""
+    for lid, parent in rows:
+        store.db.execute("INSERT INTO locations VALUES (?,?,?,?,?)", (lid.lower(), lid, lid.split("-")[1], lid, parent))
+    store.db.commit()
+
+
+@pytest.mark.parametrize("rows", [
+    [("V1-E-777", None)],                                    # el aviso no trajo a su provincia
+    [("V1-E-777", "V1-E-778"), ("V1-E-778", "V1-E-777")],    # cadena circular: no tiene que colgar
+], ids=["huerfana", "circular"])
+def test_unmapped_level_without_province_ancestor_is_an_error(store, rows):
+    _learn_orphans(store, *rows)
+    s = ZonapropService(store, FakeClient([]))
+    assert s._province_ancestor("V1-E-777") is None
+    with pytest.raises(Exception, match="No encuentro la provincia que contiene a 'v1-e-777'"):
+        s.resolve(location="v1-e-777")
+
+
+def test_url_pointing_past_page_one_still_starts_from_the_first(store):
+    s = ZonapropService(store, FakeClient([]))
+    rs = s.resolve("/inmuebles-alquiler-capital-federal-pagina-3.html")
+    assert rs.filters["province"] == "6" and any("página 3" in n and "desde la 1" in n for n in rs.notes)
+
+
+def test_area_outside_caba_is_rejected_before_going_to_the_network(store):
+    client = FakeClient([])
+    s = ZonapropService(store, client)
+    with pytest.raises(ValueError, match=r"no cubre ningún barrio que Zonaprop conozca.*no toca ningún barrio de CABA"):
+        s.resolve(operation="rent", area="-34.45,-58.30 r=300m")      # en el río: ni un barrio de CABA
+    assert client.calls == []
+
+
+def test_probe_location_field_keeps_trying_after_a_field_the_site_rejects(store):
+    from zonaprop.client import ZonapropError
+    torre = posting("1")
+    torre["postingLocation"]["location"] = {"label": "SUBZONA", "name": "Torre X", "locationId": "V1-E-9",
+                                            "parent": copy.deepcopy(LOC_CABA)}
+
+    class Rejects:
+        """Los dos primeros campos candidatos dan HTTP 500; `zone` filtra bien."""
+        def __init__(self):
+            self.calls = []
+
+        def iter_pages(self, filters, max_pages=1, start_page=1, referer_path="/"):
+            yield 1, page([torre, posting("2")], total=1000)
+
+        def fetch_page(self, filters, page_n=1, referer_path="/"):
+            self.calls.append(dict(filters))
+            if "subZone" in filters or "valueZone" in filters:
+                raise ZonapropError("HTTP 500: filtro inválido")
+            return page([torre], total=5) if filters.get("zone") == "9" else page([torre, posting("2")], total=1000)
+
+    s = ZonapropService(store, Rejects())
+    s.run(s.resolve("/inmuebles-venta-capital-federal.html"))
+    res = s.probe_location_field("torre-x")
+    assert res["field"] == "zone" and store.get_config("field_E") == "zone"
+    assert [t["field"] for t in res["tried"][:2]] == ["subZone", "valueZone"]
+    assert all("HTTP 500" in t["error"] and "ok" not in t for t in res["tried"][:2])
+
+
+def test_stored_locations_skip_hierarchy_nodes_without_id_or_name(store):
+    it = normalize(posting("1"))
+    it["location"]["hierarchy"] = [{"id": "V1-C-1", "name": "Barrio Uno", "level": "C"},
+                                   {"id": None, "name": "Sin id"},
+                                   {"id": "V1-B-6", "name": "", "level": "B"},         # sin nombre
+                                   {"id": "V1-A-1", "name": "Argentina", "level": "A"}]
+    store.upsert([it])
+    learned = {r["location_id"] for r in store.db.execute("SELECT location_id FROM locations")}
+    assert learned == {"V1-C-1", "V1-A-1"}

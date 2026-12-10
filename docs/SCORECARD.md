@@ -9,7 +9,7 @@ Misma medición en cada versión (`python scripts/scorecard.py --label <versión
 | La respuesta dice cuántas páginas quedaron sin leer | no | sí | sí |
 | Oportunidades que marca el Excel (corpus de 264) | 150 | 79 | = dashboard |
 | Oportunidades que marca el dashboard (ARS + USD) | 81 | 79 | = Excel |
-| Tests que pasan | 488 | 804 | todos |
+| Tests que pasan | 488 | 856 | todos |
 | Tests salteados fuera de las pruebas en vivo | 0 | 0 | 0 |
 | Celular 390 px: se ve un aviso al abrir | no | sí | sí |
 | Celular 390 px: scroll horizontal | no | no | no |

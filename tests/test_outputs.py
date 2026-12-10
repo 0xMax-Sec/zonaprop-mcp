@@ -1,4 +1,6 @@
 """Salidas desde la CLI y el MCP: rutas confinadas, merge del Excel, área dibujada."""
+import subprocess  # nosec B404
+
 import pytest
 
 import zonaprop.mcp_server as ms
@@ -73,3 +75,15 @@ def test_mcp_runs_registry_is_bounded():
         ms._remember(rs, {"searchKey": rs.key, "items": []}, "t")
     assert len(ms._runs) == ms.MAX_RUNS
     ms._runs.clear()
+
+
+def test_open_file_without_xdg_open_returns_false_and_launches_nothing(tmp_path, monkeypatch):
+    html = tmp_path / "mapa.html"
+    html.write_text("<html></html>", encoding="utf-8")
+    launched = []
+    monkeypatch.setattr(outputs.sys, "platform", "linux")
+    monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-0")                  # hay pantalla, pero no hay con qué abrir
+    monkeypatch.setattr(outputs.shutil, "which", lambda name: None)
+    monkeypatch.setattr(subprocess, "Popen", lambda *a, **k: launched.append(a))
+    assert outputs.open_file(html) is False
+    assert launched == []

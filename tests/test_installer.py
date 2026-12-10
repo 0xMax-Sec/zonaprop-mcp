@@ -418,3 +418,188 @@ def test_reinstall_keeps_user_env_foreign_links_and_edited_skill(tmp_path: Path)
     res = installer.install_all(home=home, uninstall=True, **kw)
     assert res["cli_links"]["zonaprop"]["status"] == "skipped_foreign" and link.is_symlink()
     assert skill.read_text(encoding="utf-8") == "MIS NOTAS"
+
+
+def _snapshot(home: Path) -> dict[str, str]:
+    """Foto de todo lo que hay bajo `home`: contenido de archivos y destino de symlinks (para probar 'no se tocó nada')."""
+    snap: dict[str, str] = {}
+    for p in sorted(home.rglob("*")):
+        rel = str(p.relative_to(home))
+        snap[rel] = f"-> {os.readlink(p)}" if p.is_symlink() else (p.read_text(encoding="utf-8") if p.is_file() else "<dir>")
+    return snap
+
+
+def test_json_blank_config_gets_entry_and_uninstall_leaves_it_untouched(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    cfg = home / ".cursor" / "mcp.json"
+    cfg.parent.mkdir(parents=True)
+    kw = {"home": home, "targets": ["cursor"], "mcp_bin": "/bin/zp-mcp", "link_cli": False, "install_skill": False}
+
+    cfg.write_text("  \n", encoding="utf-8")  # archivo en blanco: se trata como {} y no es un error
+    assert installer.install_all(**kw)["targets"]["cursor"]["status"] == "installed"
+    assert json.loads(cfg.read_text(encoding="utf-8"))["mcpServers"]["zonaprop"]["command"] == "/bin/zp-mcp"
+
+    cfg.write_text("\n\n", encoding="utf-8")
+    assert installer.install_all(**kw, uninstall=True)["targets"]["cursor"]["status"] == "unchanged"
+    assert cfg.read_text(encoding="utf-8") == "\n\n"
+
+
+@pytest.mark.parametrize("raw", ["[]", '"hola"', "42", "null"])
+def test_json_config_with_non_object_root_is_rejected_untouched(tmp_path: Path, raw: str) -> None:
+    home = tmp_path / "home"
+    (home / ".claude.json").parent.mkdir(parents=True)
+    (home / ".claude.json").write_text(raw, encoding="utf-8")
+    for uninstall in (False, True):
+        with pytest.raises(ValueError, match="objeto JSON en la raíz"):
+            installer.install_all(home=home, targets=["claude-code"], link_cli=False, install_skill=False, uninstall=uninstall)
+        assert (home / ".claude.json").read_text(encoding="utf-8") == raw
+
+
+def test_json_mcp_section_not_an_object_is_rejected_untouched_and_uninstall_skips_it(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    raw = json.dumps({"numStartups": 3, "mcpServers": ["no", "soy", "objeto"]})
+    (home / ".claude.json").write_text(raw, encoding="utf-8")
+    kw = {"home": home, "targets": ["claude-code"], "mcp_bin": "/bin/zp-mcp", "link_cli": False, "install_skill": False}
+
+    with pytest.raises(ValueError, match="debe ser un objeto JSON"):
+        installer.install_all(**kw)
+    assert (home / ".claude.json").read_text(encoding="utf-8") == raw
+    assert not (home / ".claude.json.bak").exists()
+
+    assert installer.install_all(**kw, uninstall=True)["targets"]["claude-code"]["status"] == "unchanged"
+    assert (home / ".claude.json").read_text(encoding="utf-8") == raw
+
+
+def test_claude_desktop_on_windows_without_explicit_home_uses_appdata_or_falls_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, _guard_real_home: Path
+) -> None:
+    """Sin `home` explícito en Windows manda %APPDATA%; si falta, cae en ~/AppData/Roaming (nunca en otro lado)."""
+    monkeypatch.setattr(sys, "platform", "win32")
+    kw = {"targets": ["claude-desktop"], "mcp_bin": r"C:\zp\zonaprop-mcp.exe", "cli_bin": "zonaprop", "install_skill": False}
+
+    appdata = tmp_path / "appdata"
+    monkeypatch.setenv("APPDATA", str(appdata))
+    res = installer.install_all(**kw)
+    assert res["targets"]["claude-desktop"]["path"] == str(appdata / "Claude" / "claude_desktop_config.json")
+    assert (appdata / "Claude" / "claude_desktop_config.json").is_file()
+
+    monkeypatch.delenv("APPDATA")
+    installer.install_all(**kw)
+    assert (_guard_real_home / "AppData" / "Roaming" / "Claude" / "claude_desktop_config.json").is_file()
+
+
+def test_codex_invalid_toml_is_rejected_untouched_even_on_uninstall(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    cfg = home / ".codex" / "config.toml"
+    cfg.parent.mkdir(parents=True)
+    raw = 'model = "gpt-5"\n[mcp_servers.otra\ncommand = "otra-mcp"\n'  # corchete sin cerrar
+    cfg.write_text(raw, encoding="utf-8")
+
+    for uninstall in (False, True):
+        with pytest.raises(ValueError, match="TOML inválido"):
+            installer.install_all(home=home, targets=["codex"], link_cli=False, install_skill=False, uninstall=uninstall)
+        assert cfg.read_text(encoding="utf-8") == raw
+    assert not cfg.with_name("config.toml.bak").exists()
+
+
+def test_codex_zonaprop_declared_inline_is_not_duplicated_and_file_stays_intact(tmp_path: Path) -> None:
+    """`zonaprop = {...}` bajo `[mcp_servers]` no tiene header propio: agregar `[mcp_servers.zonaprop]` lo duplicaría."""
+    home = tmp_path / "home"
+    cfg = home / ".codex" / "config.toml"
+    cfg.parent.mkdir(parents=True)
+    raw = '[mcp_servers]\notra = { command = "otra-mcp" }\nzonaprop = { command = "viejo" }\n'
+    cfg.write_text(raw, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="TOML inválido"):
+        installer.install_all(home=home, targets=["codex"], mcp_bin="/bin/zp-mcp", link_cli=False, install_skill=False)
+    assert cfg.read_text(encoding="utf-8") == raw
+
+
+def test_codex_zonaprop_header_glued_to_previous_line_gets_a_blank_separator(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    cfg = home / ".codex" / "config.toml"
+    cfg.parent.mkdir(parents=True)
+    cfg.write_text(
+        'model = "gpt-5"\n[mcp_servers.zonaprop]\ncommand = "viejo"\n\n[mcp_servers.otra]\ncommand = "otra-mcp"\n',
+        encoding="utf-8",
+    )
+
+    installer.install_all(home=home, targets=["codex"], mcp_bin="/bin/zp-mcp", link_cli=False, install_skill=False)
+    text = cfg.read_text(encoding="utf-8")
+    assert 'model = "gpt-5"\n\n[mcp_servers.zonaprop]\ncommand = "/bin/zp-mcp"' in text
+    parsed = tomllib.loads(text)
+    assert parsed["model"] == "gpt-5" and parsed["mcp_servers"]["otra"]["command"] == "otra-mcp"
+
+
+def test_codex_uninstall_without_config_or_with_blank_one_changes_nothing(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    cfg = home / ".codex" / "config.toml"
+    cfg.parent.mkdir(parents=True)
+    kw = {"home": home, "targets": ["codex"], "link_cli": False, "install_skill": False, "uninstall": True}
+
+    assert installer.install_all(**kw)["targets"]["codex"]["status"] == "unchanged"
+    assert not cfg.exists()
+
+    cfg.write_text("\n  \n", encoding="utf-8")
+    assert installer.install_all(**kw)["targets"]["codex"]["status"] == "unchanged"
+    assert cfg.read_text(encoding="utf-8") == "\n  \n"
+    assert not cfg.with_name("config.toml.bak").exists()
+
+
+def test_cli_links_skip_unresolved_binaries_and_create_nothing(tmp_path: Path) -> None:
+    """Si no se encontró el binario (sólo el nombre pelado), no se crea un symlink roto a una ruta relativa."""
+    home = tmp_path / "home"
+    home.mkdir()
+
+    res = installer.install_all(home=home, targets=[], mcp_bin="zonaprop-mcp", cli_bin="zonaprop", install_skill=False)
+    assert {k: v["status"] for k, v in res["cli_links"].items()} == {
+        "zonaprop": "skipped_unresolved", "zonaprop-mcp": "skipped_unresolved",
+    }
+    assert not (home / ".local" / "bin" / "zonaprop").is_symlink()
+    assert not (home / ".local" / "bin" / "zonaprop-mcp").is_symlink()
+
+
+def test_dry_run_does_not_repoint_a_stale_link_nor_remove_anything_on_uninstall(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    (home / ".claude").mkdir(parents=True)
+    (home / ".codex").mkdir()
+    mcp, cli = _make_fake_venv_bins(tmp_path)
+    kw = {"home": home, "targets": ["claude-code", "codex"], "mcp_bin": str(mcp), "cli_bin": str(cli)}
+
+    installer.install_all(**kw)
+    # Un link que apunta a otro lado: en dry-run se informa 'updated' pero no se reapunta.
+    stale = home / ".local" / "bin" / "zonaprop"
+    other = tmp_path / "otro-zonaprop"
+    other.write_text("#!/bin/sh\n", encoding="utf-8")
+    stale.unlink()
+    stale.symlink_to(other)
+    before = _snapshot(home)
+
+    res = installer.install_all(**kw, dry_run=True)
+    assert res["cli_links"]["zonaprop"]["status"] == "updated"
+    assert _snapshot(home) == before and os.readlink(stale) == str(other)
+
+    # Desinstalación en dry-run: todo se reporta como 'removed' pero queda en su lugar.
+    stale.unlink()
+    stale.symlink_to(cli)
+    before = _snapshot(home)
+    res = installer.install_all(**kw, uninstall=True, dry_run=True)
+    assert res["dry_run"] is True and all(i["status"] == "removed" for i in res["targets"].values())
+    assert res["cli_links"]["zonaprop"]["status"] == "removed" and all(s["status"] == "removed" for s in res["skills"])
+    assert _snapshot(home) == before
+    assert "HTTP remoto" not in installer.format_summary(res)
+
+
+def test_symlinked_home_is_rejected_and_nothing_is_written_through_it(tmp_path: Path) -> None:
+    real = tmp_path / "real_home"
+    real.mkdir()
+    link = tmp_path / "home_link"
+    link.symlink_to(real)
+
+    with pytest.raises(ValueError, match="symlink"):
+        installer.install_all(home=link, targets=["cursor"], mcp_bin="/bin/zp-mcp")
+    assert list(real.iterdir()) == []
+    # Defensa en profundidad: también la rechaza el chequeo de directorios, aunque install_all ya lo frene antes.
+    with pytest.raises(ValueError, match="symlink"):
+        installer._reject_dir_symlinks(link / ".cursor", link)

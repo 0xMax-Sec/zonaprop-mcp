@@ -1,7 +1,7 @@
 """Excel ejecutivo de seguimiento (zonaprop/tracker.py): estructura, validaciones, fórmulas vivas, Subte, gráficos,
 merge con el anterior y neutralización de fórmulas en texto del anunciante."""
 import copy
-from datetime import datetime
+from datetime import date, datetime
 
 import pytest
 from openpyxl import load_workbook
@@ -851,3 +851,93 @@ def test_kind_of_names_the_operation_including_temporary_rent():
     assert tracker.kind_of(ops("temporary_rent", "temporary_rent", "rent")) == "alquileres temporarios"
     assert tracker.kind_of([{"price": {"currency": "USD"}}, {"price": {"currency": "USD"}}]) == "ventas"
     assert tracker.kind_of([]) == "alquileres"
+
+
+# ---- Excel previo con datos inesperados --------------------------------------------------------------------
+@pytest.mark.parametrize(("value", "expected"), [
+    (datetime(2026, 12, 3, 18, 30), date(2026, 12, 3)), (date(2026, 12, 3), date(2026, 12, 3)),
+    ("2026-12-03", date(2026, 12, 3)), ("2026-12-03T10:00:00", date(2026, 12, 3)),
+    ("mañana", None), ("", None), (None, None), (12345, None),
+])
+def test_parse_date_accepts_dates_and_iso_text_and_ignores_the_rest(value, expected):
+    from zonaprop import tracker
+    assert tracker._parse_date(value) == expected
+
+
+@pytest.mark.parametrize("value", [True, date(2026, 12, 3), datetime(2026, 12, 3, 9, 0)])
+def test_user_cell_keeps_booleans_and_dates_as_they_are(value):
+    from zonaprop import tracker
+    assert tracker._user_cell(value) is value
+
+
+@pytest.mark.parametrize("raw", ["=HYPERLINK(\"https://evil.example\",\"x\")", "+cmd|' /C calc'!A0", "@SUM(1+1)"])
+def test_user_cell_text_never_comes_back_as_a_formula(raw):
+    from types import SimpleNamespace
+
+    from zonaprop import tracker
+    for value in (raw, SimpleNamespace(text=raw)):       # texto suelto y ArrayFormula & co.
+        out = tracker._user_cell(value)
+        assert isinstance(out, str) and out[:1] not in ("=", "+", "-", "@") and raw in out
+
+
+def test_maps_hyperlink_of_previous_excel_must_be_a_short_maps_url():
+    from types import SimpleNamespace as NS
+
+    from zonaprop import tracker
+    ok = "https://www.google.com/maps/search/?api=1&query=-34.561234,-58.456789"
+    assert tracker._safe_maps_hyperlink(NS(value="Ver en Google Maps", hyperlink=NS(target=ok))) is not None
+    assert tracker._safe_maps_hyperlink(NS(value="Ver en Google Maps", hyperlink=ok)) is not None   # link como str
+    largo = ok + "9" * 100                                # sigue calzando con el patrón, pero pasa el tope de 120
+    for hyperlink in (NS(target=None), NS(target=12345), 12345, largo, NS(target=largo)):
+        assert tracker._safe_maps_hyperlink(NS(value="Ver en Google Maps", hyperlink=hyperlink)) is None
+    assert tracker._safe_maps_hyperlink(NS(value=None, hyperlink=NS(target=ok))) is None
+
+
+def test_previous_without_id_column_is_rejected_and_the_file_is_left_untouched(tmp_path, items):
+    out = tmp_path / "s.xlsx"
+    export_tracker(items[:3], str(out))
+    wb = load_workbook(out)
+    wb["Avisos"]["A1"].value = "Código"                    # el usuario le cambió el nombre a la columna ID
+    wb.save(out)
+    before = out.read_bytes()
+    with pytest.raises(ValueError, match="no tiene la columna 'ID'"):
+        export_tracker(items[:3], str(out), previous=str(out))
+    assert out.read_bytes() == before and not (tmp_path / "s.xlsx.bak").exists()
+
+
+def test_previous_duplicate_id_keeps_the_first_row_and_does_not_double_count(tmp_path, items):
+    out = tmp_path / "s.xlsx"
+    export_tracker(items[:3], str(out))
+    wb, ws, col = _sheet(out)
+    notas = col[HEADERS["notas"]]
+    ws[f"{notas}2"].value = "primera"
+    dup = ws.max_row + 1
+    for c in range(1, ws.max_column + 1):
+        ws.cell(row=dup, column=c).value = ws.cell(row=2, column=c).value
+    ws[f"{notas}{dup}"].value = "repetida"
+    wb.save(out)
+    stats = export_tracker(items[:3], str(out), previous=str(out))
+    assert stats == {"nuevos": 0, "actualizados": 3, "ya_no_publicados": 0, "total": 3}
+    _, ws, col = _sheet(out)
+    rows = _rows_by_id(ws, col)
+    assert len(rows) == 3 and ws[f"{col[HEADERS['notas']]}{rows[items[0]['id']]}"].value == "primera"
+
+
+def test_previous_row_with_only_recomputed_cells_is_not_a_listing(tmp_path, items):
+    out = tmp_path / "s.xlsx"
+    export_tracker(items[:3], str(out))
+    wb, ws, col = _sheet(out)
+    ws[f"{col[HEADERS['verificar']]}{ws.max_row + 2}"].value = "resto de una fila que el usuario vació"
+    wb.save(out)
+    stats = export_tracker(items[:3], str(out), previous=str(out))
+    assert stats == {"nuevos": 0, "actualizados": 3, "ya_no_publicados": 0, "total": 3}
+    assert load_workbook(out)["Avisos"].max_row == 4                 # encabezado + 3 avisos: la fila suelta no se arrastra
+
+
+def test_summary_chart_is_skipped_when_the_first_zone_has_no_median():
+    from openpyxl import Workbook
+
+    from zonaprop.tracker import _add_summary_charts
+    ws = Workbook().active
+    _add_summary_charts(ws, 5, [["Belgrano", "ARS", 2, None, None, None], ["Palermo", "ARS", 9, 900_000, None, None]])
+    assert ws._charts == []
