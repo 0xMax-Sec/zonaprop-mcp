@@ -5,6 +5,7 @@ import json
 import os
 import subprocess  # nosec B404
 import sys
+import time
 import tomllib
 from pathlib import Path
 
@@ -504,16 +505,17 @@ def test_codex_invalid_toml_is_rejected_untouched_even_on_uninstall(tmp_path: Pa
 
 
 def test_codex_mcp_servers_that_is_not_a_table_fails_cleanly_and_file_stays_intact(tmp_path: Path) -> None:
-    """`mcp_servers = 5` es TOML válido: instalar lo rechaza con un error legible (antes, AttributeError)."""
+    """`mcp_servers = 5` es TOML válido: instalar lo rechaza diciendo qué está mal y desinstalar no tiene nada que sacar."""
     home = tmp_path / "home"
     cfg = home / ".codex" / "config.toml"
     cfg.parent.mkdir(parents=True)
     raw = 'model = "gpt-5"\nmcp_servers = 5\n'
     cfg.write_text(raw, encoding="utf-8")
 
-    with pytest.raises(ValueError, match="TOML inválido"):
+    with pytest.raises(ValueError, match="mcp_servers debe ser una tabla"):
         installer.install_all(home=home, targets=["codex"], link_cli=False, install_skill=False)
-    installer.install_all(home=home, targets=["codex"], link_cli=False, install_skill=False, uninstall=True)
+    res = installer.install_all(home=home, targets=["codex"], link_cli=False, install_skill=False, uninstall=True)
+    assert res["targets"]["codex"]["status"] == "unchanged"
     assert cfg.read_text(encoding="utf-8") == raw
     assert not cfg.with_name("config.toml.bak").exists()
 
@@ -525,13 +527,16 @@ def test_codex_mcp_servers_that_is_not_a_table_fails_cleanly_and_file_stays_inta
         '[mcp_servers]\notra = { command = "otra-mcp" }\nzonaprop = { command = "viejo", args = [] }\n',
         '[mcp_servers]\notra = { command = "otra-mcp" }\nzonaprop.command = "viejo"\n',
         'mcp_servers.zonaprop.command = "viejo"\n',
+        '[mcp_servers]\nzonaprop.command = "viejo"\n\n[mcp_servers.zonaprop.env]\nFOO = "1"\n',
+        '[[mcp_servers.zonaprop]]\ncommand = "viejo"\n',
+        '[ mcp_servers . zonaprop ]\ncommand = "viejo"\n',
     ],
-    ids=["inline", "dotted-under-table", "dotted-at-root"],
+    ids=["inline", "dotted-under-table", "dotted-at-root", "dotted-plus-subtable", "array-of-tables", "spaced-header"],
 )
 def test_codex_zonaprop_declared_without_own_header_is_rejected_with_clear_message(
     tmp_path: Path, raw: str, uninstall: bool
 ) -> None:
-    """Inline o con claves con punto no tienen header propio: el instalador no las edita, avisa y no toca nada."""
+    """Formas válidas en TOML que el instalador no escribe: no las edita, avisa qué hacer y no toca nada."""
     home = tmp_path / "home"
     cfg = home / ".codex" / "config.toml"
     cfg.parent.mkdir(parents=True)
@@ -634,3 +639,45 @@ def test_symlinked_home_is_rejected_and_nothing_is_written_through_it(tmp_path: 
     # Defensa en profundidad: también la rechaza el chequeo de directorios, aunque install_all ya lo frene antes.
     with pytest.raises(ValueError, match="symlink"):
         installer._reject_dir_symlinks(link / ".cursor", link)
+
+
+def test_codex_keeps_user_comments_after_the_zonaprop_block(tmp_path: Path) -> None:
+    """Lo que el usuario dejó comentado al final del archivo no se pierde al instalar, reinstalar ni desinstalar."""
+    home = tmp_path / "home"
+    cfg = home / ".codex" / "config.toml"
+    cfg.parent.mkdir(parents=True)
+    notes = '# --- servidor apagado por ahora, NO borrar ---\n# [mcp_servers.github]\n# command = "gh-mcp"\n'
+    cfg.write_text(f'[model]\nname = "x"\n\n[mcp_servers.zonaprop]\ncommand = "/old/bin"\n\n{notes}', encoding="utf-8")
+    kw = {"home": home, "targets": ["codex"], "mcp_bin": "/bin/zp-mcp", "link_cli": False, "install_skill": False}
+
+    assert installer.install_all(**kw)["targets"]["codex"]["status"] == "installed"
+    assert cfg.read_text(encoding="utf-8").endswith(notes) and '"/bin/zp-mcp"' in cfg.read_text(encoding="utf-8")
+    assert installer.install_all(**kw)["targets"]["codex"]["status"] == "unchanged"
+    assert installer.install_all(**kw, uninstall=True)["targets"]["codex"]["status"] == "removed"
+    assert cfg.read_text(encoding="utf-8") == f'[model]\nname = "x"\n\n{notes}'
+
+
+def test_uninstall_finishes_the_other_harnesses_when_codex_cannot_be_edited(tmp_path: Path) -> None:
+    """Un target que falla se informa, pero no deja zonaprop registrado en los que vienen después."""
+    home = tmp_path / "home"
+    mcp, cli = _make_fake_venv_bins(tmp_path)
+    kw = {"home": home, "targets": ["claude-code", "codex", "cursor"], "mcp_bin": str(mcp), "cli_bin": str(cli)}
+    installer.install_all(**kw)
+    codex = home / ".codex" / "config.toml"
+    inline = 'mcp_servers = { zonaprop = { command = "/opt/zp/bin/zonaprop-mcp" } }\n'
+    codex.write_text(inline, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="el instalador no edita"):
+        installer.install_all(**kw, uninstall=True)
+    assert codex.read_text(encoding="utf-8") == inline
+    assert "zonaprop" not in (home / ".cursor" / "mcp.json").read_text(encoding="utf-8")
+    assert "zonaprop" not in (home / ".claude.json").read_text(encoding="utf-8")
+    assert not (home / ".local" / "bin" / "zonaprop-mcp").is_symlink()
+
+
+def test_codex_header_regex_stays_linear_on_a_hostile_line() -> None:
+    """Una línea de 128.000 espacios tras `[mcp_servers.zonaprop.` tardaba 6 s (regex cuadrático)."""
+    line = "[mcp_servers.zonaprop." + " " * 128_000
+    started = time.perf_counter()
+    assert installer._ZP_HEADER_RE.match(line) is None
+    assert time.perf_counter() - started < 1

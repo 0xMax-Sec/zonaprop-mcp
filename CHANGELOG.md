@@ -10,6 +10,9 @@ bancaria", "no se aceptan fianzas") y variantes de escritura ("contra-frente", "
 Resultados confiables: lo dudoso se marca y se cuenta en vez de pasar como bueno (7 casos reales del 9/12 en
 `tests/fixtures/trampas.jsonl`; medición en `docs/SCORECARD.md`).
 
+- **`zonaprop install` en Codex**: si `config.toml` ya declara `zonaprop` con una forma que el instalador no
+  escribe (tabla inline, claves con punto), avisa qué hacer en vez de fallar con "TOML inválido" o de no sacarlo al
+  desinstalar; conserva los comentarios que siguen a su bloque; y un harness que falla ya no frena al resto.
 - **`flags` por aviso**: `precio_a_consultar`, `sin_expensas`, `expensas_dudosas` (expensas de "$1"),
   `ubicacion_invalida` (coordenadas fuera de Argentina → sin ubicar) y `posible_duplicado` (`posibleDuplicadoDe`).
   La respuesta suma `unverifiedBudget`, `possibleDuplicates` y `skippedNotRequested`.

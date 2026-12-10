@@ -13,7 +13,7 @@ from zonaprop.normalize import (
     _num,
     _price,
 )
-from zonaprop.urlparse import SORT_SLUGS, parse_url
+from zonaprop.urlparse import parse_url
 
 
 # -- _num ---------------------------------------------------------------------
@@ -185,7 +185,11 @@ def test_parse_url_strips_page_suffix_from_path():
     assert p.page == 3 and p.path == "/departamentos-alquiler-nunez.html" and p.location_slug == "nunez"
 
 
-@pytest.mark.parametrize("slug,sort", list(SORT_SLUGS.items()))
+@pytest.mark.parametrize("slug,sort", [
+    ("orden-publicado-descendente", "more_recent"),
+    ("orden-precio-ascendente", "price_asc"),
+    ("orden-precio-descendente", "price_desc"),
+])
 def test_parse_url_sort_slug_sets_sort_only(slug, sort):
     p = parse_url(f"/departamentos-alquiler-nunez-{slug}.html")
     assert p.filters == {"tipoDePropiedad": "2", "tipoDeOperacion": "2", "sort": sort}
@@ -193,7 +197,7 @@ def test_parse_url_sort_slug_sets_sort_only(slug, sort):
 
 
 def test_parse_url_sort_slug_without_location_leaves_none():
-    p = parse_url(f"/departamentos-alquiler-{next(iter(SORT_SLUGS))}.html")
+    p = parse_url("/departamentos-alquiler-orden-publicado-descendente.html")
     assert p.location_slug is None and p.filters["sort"] == "more_recent"
 
 

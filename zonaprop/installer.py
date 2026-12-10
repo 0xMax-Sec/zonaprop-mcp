@@ -66,7 +66,7 @@ Cerrá con cantidad encontrada, mediana de precio (y precio + expensas) y los me
 `https://www.zonaprop.com.ar/propiedades/-<id>.html`.
 """
 
-_ZP_HEADER_RE = re.compile(r'^\s*\[\s*mcp_servers\.(?:zonaprop|"zonaprop"|\'zonaprop\')(?:\.[^\]]+)?\s*\]\s*(?:#.*)?$')
+_ZP_HEADER_RE = re.compile(r'^\s*\[\s*mcp_servers\.(?:zonaprop|"zonaprop"|\'zonaprop\')(?:\s*|\.[^\]]+)\]\s*(?:#.*)?$')
 _ANY_HEADER_RE = re.compile(r'^\s*\[\[?(?:[^\[\]"\']|"[^"\\]*(?:\\.[^"\\]*)*"|\'[^\']*\')+\]\]?\s*(?:#.*)?$')
 
 
@@ -291,14 +291,26 @@ def _without_zonaprop_server(doc: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def _reject_headerless_zonaprop(raw: str, doc: dict[str, Any], path: Path) -> None:
+def _declares_zonaprop(doc: dict[str, Any]) -> bool:
     servers = doc.get("mcp_servers")
-    if isinstance(servers, dict) and "zonaprop" in servers and not any(_ZP_HEADER_RE.match(ln) for ln in raw.splitlines()):
-        raise ValueError(
-            f"{path}: 'zonaprop' ya está declarado en [mcp_servers] con una forma que el instalador no edita "
-            "(tabla inline o claves con punto). Borrá esa entrada a mano o pasala a [mcp_servers.zonaprop] "
-            "y volvé a correr."
-        )
+    return isinstance(servers, dict) and "zonaprop" in servers
+
+
+def _not_editable(path: Path) -> ValueError:
+    return ValueError(
+        f"{path}: 'zonaprop' ya está declarado en mcp_servers con una forma que el instalador no edita. "
+        "Dejalo como [mcp_servers.zonaprop] o borrá esa entrada a mano, y volvé a correr."
+    )
+
+
+def _keep_user_lines(out: list[str], pending: list[str]) -> None:
+    """Los comentarios que siguen al bloque de zonaprop son del usuario: se conservan, separados por una línea."""
+    while pending and not pending[0].strip():
+        pending.pop(0)
+    if out and out[-1].strip():
+        out.append("")
+    out.extend(pending)
+    pending.clear()
 
 
 def _rewrite_codex_lines(raw_before: str, block: str, *, uninstall: bool) -> tuple[bool, str]:
@@ -318,18 +330,15 @@ def _rewrite_codex_lines(raw_before: str, block: str, *, uninstall: bool) -> tup
         if not in_zp:
             out.append(line)
         elif _ANY_HEADER_RE.match(line):
-            while pending and not pending[0].strip():
-                pending.pop(0)
-            if out and out[-1].strip():
-                out.append("")
-            out.extend(pending)
-            pending.clear()
+            _keep_user_lines(out, pending)
             in_zp = False
             out.append(line)
         elif not line.strip() or line.lstrip().startswith("#"):
             pending.append(line)
         else:
             pending.clear()
+    if in_zp:  # el bloque era lo último del archivo
+        _keep_user_lines(out, pending)
     body = "\n".join(out).rstrip()
     return found, (f"{body}\n" if body else "")
 
@@ -340,8 +349,9 @@ def _apply_codex_target(
     _reject_symlinks(path, root)
     raw_before = path.read_text(encoding="utf-8") if path.is_file() else None
     before_doc = _validate_toml(raw_before, path) if raw_before else {}
-    _reject_headerless_zonaprop(raw_before or "", before_doc, path)
-    servers = before_doc.get("mcp_servers")  # si no es una tabla, la validación de abajo rechaza el archivo
+    servers = before_doc.get("mcp_servers")
+    if servers is not None and not isinstance(servers, dict) and not uninstall:
+        raise ValueError(f"{path}: mcp_servers debe ser una tabla")
     old = servers.get("zonaprop") if isinstance(servers, dict) else None
     # ponytail: sólo se conserva env; otras claves propias (startup_timeout_sec...) se pierden al reinstalar.
     block = _codex_block(mcp_bin, {**_str_dict(old.get("env") if isinstance(old, dict) else None), **env})
@@ -353,16 +363,23 @@ def _apply_codex_target(
         return "installed"
     found, rewritten = _rewrite_codex_lines(raw_before, block, uninstall=uninstall)
     if uninstall:
+        after_doc = _validate_toml(rewritten, path) if found else before_doc
+        if _declares_zonaprop(after_doc):  # tabla inline, claves con punto: lo que quedó no lo escribió el instalador
+            raise _not_editable(path)
         if not found:
             return "unchanged"
-        after_doc = _validate_toml(rewritten, path)
         if _without_zonaprop_server(before_doc) != _without_zonaprop_server(after_doc):
             raise ValueError(f"{path}: la reescritura TOML alteró otras secciones; abortando")
         _write_text_atomic(path, rewritten, backup=True, dry_run=dry_run)
         return "removed"
     if not found:
         rewritten = f"{raw_before.rstrip()}\n\n{block}"
-    parsed = _validate_toml(rewritten, path)
+    try:
+        parsed = _validate_toml(rewritten, path)
+    except ValueError:
+        if _declares_zonaprop(before_doc):  # ya estaba declarado de otra forma y el bloque nuevo choca con él
+            raise _not_editable(path) from None
+        raise
     if _without_zonaprop_server(before_doc) != _without_zonaprop_server(parsed):
         raise ValueError(f"{path}: la reescritura TOML alteró otras secciones; abortando")
     if parsed.get("mcp_servers", {}).get("zonaprop", {}).get("command") != mcp_bin:
@@ -476,14 +493,19 @@ def install_all(
     selected = _resolve_target_names(targets, detected)
 
     target_results: dict[str, dict[str, Any]] = {}
+    failed: ValueError | None = None  # un target que falla no frena al resto: su error se lanza al final
     for name in selected:
         paths = _target_paths(name, root, uninstall=uninstall, explicit_home=explicit_home)
-        statuses = [
-            _apply_codex_target(p, root, resolved_mcp, resolved_env, uninstall=uninstall, dry_run=dry_run)
-            if name == "codex"
-            else _apply_json_target(p, root, name, resolved_mcp, resolved_env, uninstall=uninstall, dry_run=dry_run)
-            for p in paths
-        ]
+        try:
+            statuses = [
+                _apply_codex_target(p, root, resolved_mcp, resolved_env, uninstall=uninstall, dry_run=dry_run)
+                if name == "codex"
+                else _apply_json_target(p, root, name, resolved_mcp, resolved_env, uninstall=uninstall, dry_run=dry_run)
+                for p in paths
+            ]
+        except ValueError as e:
+            failed = failed or e
+            continue
         overall = "removed" if "removed" in statuses else ("installed" if "installed" in statuses else "unchanged")
         target_results[name] = {
             "path": str(paths[0]),
@@ -496,6 +518,8 @@ def install_all(
         _sync_cli_links(root, resolved_cli, resolved_mcp, uninstall=uninstall, dry_run=dry_run) if link_cli else {}
     )
     skills = _sync_skills(root, uninstall=uninstall, dry_run=dry_run) if install_skill else []
+    if failed:
+        raise failed
 
     return {
         "action": "uninstall" if uninstall else "install",

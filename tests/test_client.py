@@ -1,15 +1,13 @@
-"""Cliente HTTP (`zonaprop/client.py`) y escritura atómica (`zonaprop/fsutil.py`), todo sin red.
+"""Cliente HTTP (`zonaprop/client.py`), todo sin red.
 
 La sesión `cffi.Session` se reemplaza por un fake y `time.sleep` por un acumulador: ningún test duerme.
 """
 import json
-import os
 
 import pytest
 
 from zonaprop import client as client_mod
-from zonaprop import fsutil
-from zonaprop.client import BASE_URL, MIN_DELAY_FLOOR, BlockedError, ZonapropClient, ZonapropError
+from zonaprop.client import BASE_URL, BlockedError, ZonapropClient, ZonapropError
 
 DOMAIN = ".zonaprop.com.ar"
 
@@ -104,19 +102,6 @@ def test_cookie_value_may_contain_equals(monkeypatch):
     assert ZonapropClient().session.cookies.items == [("tok", "abc==", DOMAIN)]
 
 
-def test_invalid_min_delay_env_is_a_clear_error(monkeypatch):
-    monkeypatch.setenv("ZP_MIN_DELAY", "abc")
-    with pytest.raises(ZonapropError, match="ZP_MIN_DELAY"):
-        ZonapropClient()
-
-
-def test_min_delay_floor_holds_for_env_and_for_argument(monkeypatch):
-    monkeypatch.setenv("ZP_MIN_DELAY", "0.1")
-    assert ZonapropClient().min_delay == MIN_DELAY_FLOOR
-    monkeypatch.delenv("ZP_MIN_DELAY")
-    assert ZonapropClient(min_delay=0.2, max_delay=0.3).min_delay == MIN_DELAY_FLOOR
-
-
 def test_proxy_goes_to_session_only_when_given(monkeypatch):
     assert ZonapropClient().session.init_kw["proxies"] is None
     monkeypatch.setenv("ZP_PROXY", "http://proxy.example:8080")
@@ -171,18 +156,6 @@ def test_fetch_page_announces_the_page_it_asks_for(slept):
     c.fetch_page({}, page=3)
     assert "consultando página 3…" in msgs
     assert pages_requested(c) == [3]
-
-
-def test_network_error_message_has_only_the_exception_type(slept, caplog):
-    def boom(*a):
-        # pragma: allowlist nextline secret (credencial ficticia: el test afirma que no se filtra)
-        raise ConnectionError("proxy http://user:secreto@proxy:8080 rechazó la conexión")
-
-    c = make(boom, max_retries=2)
-    with caplog.at_level("WARNING"), pytest.raises(ZonapropError) as e:
-        c.fetch_page({})
-    assert str(e.value) == "Error de red: ConnectionError"
-    assert "secreto" not in str(e.value) and "secreto" not in caplog.text
 
 
 def test_network_error_retries_max_retries_times_then_gives_up(slept):
@@ -260,21 +233,3 @@ def test_wait_with_on_status_ticks_in_small_steps(slept):
     assert slept and all(0 < s <= 0.25 for s in slept)
     assert sum(slept) == pytest.approx(1.1)
     assert len(msgs) == len(slept) and msgs[0].startswith("esperando ritmo (1.1 s)")
-
-
-# -- fsutil.atomic_write -------------------------------------------------------------------------------------------------
-def test_failed_backup_copy_propagates_and_leaves_original_and_no_temp_files(tmp_path, monkeypatch):
-    """Si no se puede copiar el backup, falla fuerte: el original queda como estaba y no sobran `.tmp`."""
-    dest = tmp_path / "x.json"
-    dest.write_text("original")
-    (tmp_path / "x.json.bak").write_text("bak previo")
-
-    def copy_boom(*a, **k):
-        raise OSError("disco lleno")
-
-    monkeypatch.setattr(fsutil.shutil, "copy2", copy_boom)
-    with pytest.raises(OSError, match="disco lleno"):
-        fsutil.atomic_write(dest, lambda p: open(p, "w").write("nuevo"), backup=True)  # noqa: SIM115 (lambda de una línea)
-    assert dest.read_text() == "original"
-    assert (tmp_path / "x.json.bak").read_text() == "bak previo"
-    assert sorted(os.listdir(tmp_path)) == ["x.json", "x.json.bak"]

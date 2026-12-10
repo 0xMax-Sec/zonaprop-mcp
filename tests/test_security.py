@@ -5,22 +5,25 @@ Fronteras:
   agente o usuario (argumentos) ->  request HTTP al sitio / archivos de salida
   Excel previo (archivo ajeno)  ->  merge del seguimiento
 """
+import asyncio
 import csv
 import io
+import os
 import re
 import threading
 import time
+from typing import Any
 
 import pytest
 from openpyxl import load_workbook as _load_wb
 
 from zonaprop import client as client_mod
-from zonaprop import cli, mcp_server
+from zonaprop import cli, fsutil, mcp_server
 from zonaprop import outputs as _outputs
 from zonaprop.attributes import classify as _classify
 from zonaprop.dashboard import render_dashboard as _render
 from zonaprop.tracker import export_tracker as _export
-from zonaprop.client import BASE_URL, BlockedError, ZonapropClient, ZonapropError, build_body
+from zonaprop.client import BASE_URL, MIN_DELAY_FLOOR, BlockedError, ZonapropClient, ZonapropError, build_body
 from zonaprop.normalize import clean_text, csv_safe, normalize
 from zonaprop.service import ZonapropService
 from zonaprop.store import Store
@@ -131,8 +134,12 @@ def test_rate_limit_has_a_hard_floor(monkeypatch):
     monkeypatch.setenv("ZP_MAX_DELAY", "0")
     c = ZonapropClient()
     assert c.min_delay >= 1.0 and c.max_delay >= c.min_delay
+    monkeypatch.setenv("ZP_MIN_DELAY", "0.1")
+    assert ZonapropClient().min_delay == MIN_DELAY_FLOOR
+    monkeypatch.delenv("ZP_MIN_DELAY")
+    assert ZonapropClient(min_delay=0.2, max_delay=0.3).min_delay == MIN_DELAY_FLOOR     # el piso vale también por argumento
     monkeypatch.setenv("ZP_MIN_DELAY", "rápido")
-    with pytest.raises(ZonapropError):
+    with pytest.raises(ZonapropError, match="ZP_MIN_DELAY"):
         ZonapropClient()
 
 
@@ -150,6 +157,7 @@ def test_network_errors_do_not_leak_proxy_credentials(monkeypatch, caplog):
     c.session.post = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("proxy http://user:s3cr3t@proxy.example"))
     with caplog.at_level("WARNING"), pytest.raises(ZonapropError) as e:
         c.fetch_page({"tipoDeOperacion": "2"})
+    assert str(e.value) == "Error de red: RuntimeError"        # sólo el tipo de la excepción, nunca su texto
     assert "s3cr3t" not in str(e.value) and "s3cr3t" not in caplog.text
 
 
@@ -475,10 +483,32 @@ def test_dashboard_rejects_malformed_google_maps_key():
 
 
 
+def _asgi_call(app: Any, scope: dict[str, Any]) -> list[dict[str, Any]]:
+    """Corre una request ASGI sin cuerpo contra `app` y devuelve los mensajes que salieron."""
+    sent: list[dict[str, Any]] = []
+
+    async def receive() -> dict[str, Any]:
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(msg: dict[str, Any]) -> None:
+        sent.append(msg)
+
+    asyncio.run(app(scope, receive, send))
+    return sent
+
+
+def _asgi_bearer(token: str, scope: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Pasa `scope` por _BearerAuthApp: devuelve (mensajes que salieron, scopes que llegaron a la app de adentro)."""
+    reached: list[dict[str, Any]] = []
+
+    async def inner(sc: Any, receive: Any, send: Any) -> None:
+        reached.append(sc)
+
+    return _asgi_call(mcp_server._BearerAuthApp(inner, token), scope), reached
+
+
 def test_http_transport_always_requires_bearer_even_on_loopback(monkeypatch):
     """Un túnel que reescribe Host a localhost pasa el anti-rebinding: el token es la única barrera."""
-    import asyncio
-
     monkeypatch.delenv("ZP_MCP_TOKEN", raising=False)
     for host in ("127.0.0.1", "localhost"):
         with pytest.raises(ValueError, match="ZP_MCP_TOKEN"):
@@ -487,17 +517,26 @@ def test_http_transport_always_requires_bearer_even_on_loopback(monkeypatch):
         mcp_server.build_http_app("streamable-http", "127.0.0.1", (), token="corto")
 
     app = mcp_server.build_http_app("streamable-http", "127.0.0.1", (), token="t" * 16)
-    sent = []
-
-    async def receive():
-        return {"type": "http.request", "body": b"", "more_body": False}
-
-    async def send(msg):
-        sent.append(msg)
-
     scope = {"type": "http", "method": "POST", "path": "/mcp", "headers": [(b"host", b"localhost:8765")]}
-    asyncio.run(app(scope, receive, send))
-    assert sent[0]["status"] == 401
+    assert _asgi_call(app, scope)[0]["status"] == 401
+
+
+def test_bearer_wrong_token_is_401_and_never_reaches_the_app() -> None:
+    secret = "s" * 16
+    scope = {"type": "http", "headers": [(b"authorization", b"Bearer " + b"x" * 16)]}
+    sent, reached = _asgi_bearer(secret, scope)
+    assert sent[0]["status"] == 401 and reached == []
+    assert secret.encode() not in b"".join(m.get("body", b"") for m in sent)
+
+
+def test_bearer_valid_token_reaches_the_app_and_lifespan_passes_through() -> None:
+    secret = "s" * 16
+    ok = {"type": "http", "headers": [(b"Authorization", f"Bearer {secret}".encode())]}
+    sent, reached = _asgi_bearer(secret, ok)
+    assert sent == [] and reached == [ok]
+    lifespan = {"type": "lifespan"}                      # no es una request: sin cabeceras, igual tiene que arrancar
+    sent, reached = _asgi_bearer(secret, lifespan)
+    assert sent == [] and reached == [lifespan]
 
 
 def test_backup_never_writes_through_a_planted_bak_symlink(tmp_path):
@@ -512,6 +551,23 @@ def test_backup_never_writes_through_a_planted_bak_symlink(tmp_path):
     assert not (tmp_path / "x.json.bak").is_symlink()
     assert (tmp_path / "x.json.bak").read_text() == "viejo"
     assert dest.read_text() == "nuevo"
+
+
+def test_failed_backup_copy_propagates_and_leaves_original_and_no_temp_files(tmp_path, monkeypatch):
+    """Si no se puede copiar el backup, falla fuerte: el original queda como estaba y no sobran `.tmp`."""
+    dest = tmp_path / "x.json"
+    dest.write_text("original")
+    (tmp_path / "x.json.bak").write_text("bak previo")
+
+    def copy_boom(*a, **k):
+        raise OSError("disco lleno")
+
+    monkeypatch.setattr(fsutil.shutil, "copy2", copy_boom)
+    with pytest.raises(OSError, match="disco lleno"):
+        fsutil.atomic_write(dest, lambda p: open(p, "w").write("nuevo"), backup=True)  # noqa: SIM115 (lambda de una línea)
+    assert dest.read_text() == "original"
+    assert (tmp_path / "x.json.bak").read_text() == "bak previo"
+    assert sorted(os.listdir(tmp_path)) == ["x.json", "x.json.bak"]
 
 
 def test_previous_excel_with_a_far_away_cell_is_read_in_bounded_time(tmp_path):

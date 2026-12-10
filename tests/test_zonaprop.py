@@ -567,9 +567,12 @@ def test_unmapped_level_without_province_ancestor_is_an_error(store, rows):
 
 
 def test_url_pointing_past_page_one_still_starts_from_the_first(store):
-    s = ZonapropService(store, FakeClient([]))
+    client = PagedClient([posting("1")], total_pages=5)
+    s = ZonapropService(store, client)
     rs = s.resolve("/inmuebles-alquiler-capital-federal-pagina-3.html")
     assert rs.filters["province"] == "6" and any("página 3" in n and "desde la 1" in n for n in rs.notes)
+    s.run(rs)
+    assert client.starts == [1]
 
 
 def test_area_outside_caba_is_rejected_before_going_to_the_network(store):

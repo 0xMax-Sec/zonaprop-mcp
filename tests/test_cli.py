@@ -168,7 +168,7 @@ def test_search_save_and_watch_list_run_remove(run):
     assert run(["watch", "--remove", "nope"])[0] == 2
 
 
-def test_pages_out_of_range_is_rejected_by_argparse_exit_2(run, capsys):
+def test_pages_out_of_range_is_rejected_by_argparse_exit_2(capsys):
     for bad in ("0", str(cli.MAX_PAGES + 1)):
         with pytest.raises(SystemExit) as exc:
             cli.build_parser().parse_args(["search", "--location", "belgrano", "--pages", bad])
@@ -228,7 +228,8 @@ def test_install_without_json_prints_the_human_summary(tmp_path, capsys):
     (home / ".claude.json").write_text("{}", encoding="utf-8")
     assert cli.main(["install", "--home", str(home), "--no-links", "--dry-run"]) == 0
     out = capsys.readouterr().out
-    assert out.strip() and not out.lstrip().startswith("{")
+    assert out.startswith("[dry-run] Zonaprop (install)") and not out.lstrip().startswith("{")
+    assert any(ln.split()[1:4] == ["claude-code", "installed", str(home / ".claude.json")] for ln in out.splitlines())
 
 
 def test_mcp_http_without_token_exits_2_with_a_readable_error(monkeypatch, capsys):

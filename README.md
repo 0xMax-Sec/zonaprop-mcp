@@ -77,10 +77,11 @@ y el dashboard con mapa.
 
 ### Medido, no prometido
 
-Lo que la herramienta infiere se mide sin red, sobre 264 avisos reales etiquetados a mano y un set de casos trampa
+Lo que la herramienta infiere del texto se mide sin red, y los números se publican con sus límites
 ([`docs/SCORECARD.md`](docs/SCORECARD.md)):
 
-- **≥ 95 % de acierto** en cada atributo y en cada condición del alquiler leídos del texto.
+- **Atributos** (balcón, mascotas, cochera…): ≥ 95 % de acierto en cada uno, sobre 264 avisos reales etiquetados a mano.
+- **Condiciones del alquiler:** en avisos que el extractor nunca había visto, entre 95,3 % y 100 % según el campo.
 - **Ningún caso dudoso pasa sin marcar:** los 7 casos trampa reales salen marcados, y ningún aviso sano se descarta
   por error.
 - **Una sola definición de oportunidad:** el Excel y el dashboard marcan los mismos 79 avisos.

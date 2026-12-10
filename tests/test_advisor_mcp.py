@@ -420,39 +420,3 @@ def test_price_history_lists_snapshots_and_is_empty_for_unknown_id(tmp_path: Pat
     mcp_server.search_listings(**kw)
     assert [h["amount"] for h in mcp_server.price_history("731")] == [800_000, 700_000]
     assert mcp_server.price_history("no-existe") == []
-
-
-def _asgi_bearer(token: str, scope: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Pasa `scope` por _BearerAuthApp: devuelve (mensajes que salieron, scopes que llegaron a la app de adentro)."""
-    sent: list[dict[str, Any]] = []
-    reached: list[dict[str, Any]] = []
-
-    async def inner(sc: Any, receive: Any, send: Any) -> None:
-        reached.append(sc)
-
-    async def receive() -> dict[str, Any]:
-        return {"type": "http.request", "body": b"", "more_body": False}
-
-    async def send(msg: dict[str, Any]) -> None:
-        sent.append(msg)
-
-    asyncio.run(mcp_server._BearerAuthApp(inner, token)(scope, receive, send))
-    return sent, reached
-
-
-def test_bearer_wrong_token_is_401_and_never_reaches_the_app() -> None:
-    secret = "s" * 16
-    scope = {"type": "http", "headers": [(b"authorization", b"Bearer " + b"x" * 16)]}
-    sent, reached = _asgi_bearer(secret, scope)
-    assert sent[0]["status"] == 401 and reached == []
-    assert secret.encode() not in b"".join(m.get("body", b"") for m in sent)
-
-
-def test_bearer_valid_token_reaches_the_app_and_lifespan_passes_through() -> None:
-    secret = "s" * 16
-    ok = {"type": "http", "headers": [(b"Authorization", f"Bearer {secret}".encode())]}
-    sent, reached = _asgi_bearer(secret, ok)
-    assert sent == [] and reached == [ok]
-    lifespan = {"type": "lifespan"}                      # no es una request: sin cabeceras, igual tiene que arrancar
-    sent, reached = _asgi_bearer(secret, lifespan)
-    assert sent == [] and reached == [lifespan]

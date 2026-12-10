@@ -281,3 +281,33 @@ informaba el servidor MCP, seis subcomandos sin descripción en `zonaprop --help
 
 **Cambio de criterio:** la documentación ya no explica cómo saltear el bloqueo de Cloudflare (cookie del navegador,
 proxy residencial). Si el sitio bloquea, la indicación es bajar el ritmo y probar más tarde.
+
+## Review de capa 2 (2026-12-10) · tests nuevos e instalador de Codex
+
+Dos revisores independientes, sin permiso de modificar, sobre el cambio desde el commit publicado (`1abc676`):
+calidad (`ponytail-review`) y seguridad (`security-audit` en modo guía, sin red y con HOME falso). Ninguno encontró
+bloqueos: sin "Must fix" y sin hallazgos `confirmed` de severidad media o más. Quien integró reprodujo cada punto antes
+de corregirlo; cada corrección tiene un test que falla sin ella.
+
+| # | Sev. | Hallazgo | Corrección |
+|---|---|---|---|
+| C1 | baja | Desinstalación a medias: con `zonaprop` declarado inline en el `config.toml` de Codex, `zonaprop install --uninstall` cortaba en Codex y dejaba registrado Cursor, los links y las skills (regresión del propio cambio) | `install_all` procesa todos los harnesses, links y skills y recién al final lanza el error del que falló |
+| C2 | baja | Los comentarios del usuario que seguían al bloque de zonaprop al final de `config.toml` se perdían al instalar o desinstalar (ya pasaba antes) | El reescritor los conserva también cuando el bloque es lo último del archivo |
+| C3 | baja | `zonaprop.command = …` con punto más un encabezado `[mcp_servers.zonaprop.env]`: instalar decía "TOML inválido" y desinstalar devolvía `removed` dejando la entrada | Postcondiciones en lugar de pre-escaneo: si después de reescribir `zonaprop` sigue declarado, o el bloque nuevo choca con uno existente, error claro y archivo intacto |
+| C4 | info | `mcp_servers = 5` (TOML válido) terminaba en `AttributeError` (ya pasaba antes) | "mcp_servers debe ser una tabla" al instalar; al desinstalar, sin cambios |
+| C5 | info | El regex del encabezado era cuadrático: 125 KB de espacios en una línea, 6 s. Sólo el usuario contra su propio archivo | Alternativas que no se solapan; test con tope de tiempo |
+| C6 | — | Cuatro tests nuevos no detectaban una mutación del código: Bearer con token incorrecto fuera del control S1, orden por precio cruzado (el esperado salía de la misma tabla), resumen de `install` reemplazado por otro texto, página de inicio de una URL paginada | Los de Bearer pasaron a `tests/test_security.py`; los otros afirman valores literales y el comportamiento, no el texto. Cada mutación se volvió a correr y ahora falla |
+| C7 | — | El README decía "≥ 95 % en cada condición del alquiler" citando el corpus con el que se ajustaron las reglas | Cita la medición sobre avisos que el extractor no había visto |
+
+**Queda abierto de este review:**
+
+- Al reescribir el `config.toml` de Codex, los fines de línea CRLF (y U+2028/U+0085 dentro de comentarios) pasan a
+  `\n`, y un archivo con BOM se rechaza como TOML inválido. Sin pérdida de contenido.
+- `scripts/check_secrets.py` saltea `graphify-out` en cualquier nivel del árbol, igual que ya hacía con `gate-report`.
+  Git lo ignora a cualquier profundidad, así que sólo entraría con `git add -f`.
+- `scripts/scorecard.py`: `--note` se guarda y ya no se muestra; la tarjeta muestra la última etiqueta del JSON.
+- `tests/test_normalize.py` importa helpers privados del normalizador y `tests/test_geo.py` usa `_scope.__wrapped__`:
+  un renombre interno los rompe.
+
+**No revisado:** Windows, cómo lee el parser real de Codex un BOM o un encabezado con espacios (sólo `tomllib`), y el
+render de los `<details>` del README en GitHub.
