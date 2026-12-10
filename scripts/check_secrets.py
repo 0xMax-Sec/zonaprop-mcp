@@ -6,7 +6,8 @@ import subprocess  # nosec B404 - sólo ejecuta detect-secrets, sin shell
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SKIP_DIRS = {".venv", ".git", "gate-report", "__pycache__", ".pytest_cache", ".ruff_cache"}
+# graphify-out: grafo local de /graphify, ignorado por git; sus hashes de caché disparan falsos positivos
+SKIP_DIRS = {".venv", ".git", "gate-report", "graphify-out", "__pycache__", ".pytest_cache", ".ruff_cache"}
 EXTS = {".py", ".md", ".json", ".toml", ".sh", ".yml", ".yaml", ".csv", ".html", ".txt", ".env"}
 
 

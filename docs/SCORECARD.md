@@ -9,13 +9,13 @@ Misma medición en cada versión (`python scripts/scorecard.py --label <versión
 | La respuesta dice cuántas páginas quedaron sin leer | no | sí | sí |
 | Oportunidades que marca el Excel (corpus de 264) | 150 | 79 | = dashboard |
 | Oportunidades que marca el dashboard (ARS + USD) | 81 | 79 | = Excel |
-| Tests que pasan | 488 | 694 | todos |
+| Tests que pasan | 488 | 804 | todos |
 | Tests salteados fuera de las pruebas en vivo | 0 | 0 | 0 |
 | Celular 390 px: se ve un aviso al abrir | no | sí | sí |
 | Celular 390 px: scroll horizontal | no | no | no |
 | Celular 390 px: controles de menos de 44 px | 130 | 1 | 0 |
 | Contraste del color de acento sobre blanco (AA ≥ 4,5) | 4,3 | 5,18 | ≥ 4,5 |
-| Peso del dashboard de ejemplo (KB) | 455 | 502 | — |
+| Peso del dashboard de ejemplo (KB) | 455 | 499 | — |
 | Condiciones del alquiler: peor campo contra los 264 etiquetados | — | 0,966 | ≥ 0,95 |
 | Tools del MCP | 8 | 12 | — |
 

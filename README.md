@@ -77,17 +77,17 @@ y el dashboard con mapa.
 
 ### Medido, no prometido
 
-Cada versión se mide con la misma vara: [`docs/SCORECARD.md`](docs/SCORECARD.md). De 7 casos reales dudosos que la
-v0.5 dejaba pasar sin marcar, hoy pasan 0. El Excel y el dashboard marcaban 150 y 81 "oportunidades" sobre los mismos
-264 avisos y hoy marcan las mismas 79. En el celular no se veía ningún aviso al abrir. Cuánto se puede confiar en cada
-dato extraído del texto, con sus límites:
+Lo que la herramienta infiere se mide sin red, sobre 264 avisos reales etiquetados a mano y un set de casos trampa
+([`docs/SCORECARD.md`](docs/SCORECARD.md)):
+
+- **≥ 95 % de acierto** en cada atributo y en cada condición del alquiler leídos del texto.
+- **Ningún caso dudoso pasa sin marcar:** los 7 casos trampa reales salen marcados, y ningún aviso sano se descarta
+  por error.
+- **Una sola definición de oportunidad:** el Excel y el dashboard marcan los mismos 79 avisos.
+- **Hecho para el celular:** el primer aviso se ve al abrir, sin scroll horizontal.
+
+Cuánto se puede confiar en cada dato extraído del texto, con sus límites:
 [`docs/TECNICO.md`](docs/TECNICO.md#condiciones-del-alquiler-cuánto-se-puede-confiar).
-
-| Antes (v0.5) | Después (v1.0) |
-|:---:|:---:|
-| <img src="docs/img/antes/celular-claro.png" width="270" alt="Celular antes: al abrir sólo se ven filtros"> | <img src="docs/img/despues/celular-claro.png" width="270" alt="Celular después: el primer aviso se ve al abrir"> |
-
-<sub>La versión anterior mostraba arriba una banda con la marca del portal. Se quitó: el proyecto no tiene relación con Zonaprop.</sub>
 
 ---
 
@@ -185,7 +185,8 @@ zonaprop search https://www.zonaprop.com.ar/departamentos-alquiler-nunez.html \
   --rooms 2 --need balcon --currency ars --price-lt 1300000 --pages 10
 ```
 
-#### Flags principales de `zonaprop search` y `zonaprop new`
+<details>
+<summary><b>Flags principales de <code>zonaprop search</code> y <code>zonaprop new</code></b></summary>
 
 | Flag | Qué controla | Ejemplos |
 |---|---|---|
@@ -208,6 +209,8 @@ zonaprop search https://www.zonaprop.com.ar/departamentos-alquiler-nunez.html \
 | `--tracker` / `--dashboard` / `--open` *(sólo `search`)* | Genera el Excel, el dashboard, o los genera y los abre | `--tracker seg.xlsx --dashboard mapa.html --open` |
 | `--near` *(sólo `search`)* | Tu punto de referencia: suma la distancia en línea recta de cada aviso. No filtra | `--near "-34.5627,-58.4563"` |
 | `--save` *(sólo `search`)* | Guarda la búsqueda con un nombre para `zonaprop watch` | `--save belgrano-2amb` |
+
+</details>
 
 #### Novedades y bajas de precio
 
@@ -313,7 +316,8 @@ Antes de cada push y en GitHub Actions corre `bash scripts/gate.sh`, el *gate*: 
 complejidad, tests con cobertura, código duplicado, datos y catálogos, fronteras de confianza, análisis estático,
 dependencias vulnerables, techos de versión y secretos). Umbrales y cómo se probó: [`gates/README.md`](gates/README.md).
 
-En GitHub, además:
+<details>
+<summary><b>Qué corre en GitHub en cada cambio</b></summary>
 
 | Qué | Cuándo | Para qué |
 |---|---|---|
@@ -324,6 +328,8 @@ En GitHub, además:
 | [`release`](.github/workflows/release.yml) | al pushear un tag `vX.Y.Z` | arma el paquete, firma su procedencia y publica el release |
 | [`pages`](.github/workflows/pages.yml) | cuando cambia el ejemplo | publica la demo del dashboard |
 | Dependabot, alertas de secretos y protección de push | siempre | actualizaciones semanales y bloqueo de secretos antes de que entren |
+
+</details>
 
 Las acciones de terceros van fijadas por hash de commit; los workflows arrancan con permisos de sólo lectura y cada job
 pide sólo lo que necesita escribir. Para avisar de

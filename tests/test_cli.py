@@ -166,3 +166,91 @@ def test_search_save_and_watch_list_run_remove(run):
     rc, _, err = run(["watch", "--remove", "mi-busqueda"])
     assert rc == 0 and run(["watch", "--list"])[1].strip() == "{}"
     assert run(["watch", "--remove", "nope"])[0] == 2
+
+
+def test_pages_out_of_range_is_rejected_by_argparse_exit_2(run, capsys):
+    for bad in ("0", str(cli.MAX_PAGES + 1)):
+        with pytest.raises(SystemExit) as exc:
+            cli.build_parser().parse_args(["search", "--location", "belgrano", "--pages", bad])
+        assert exc.value.code == 2
+        err = capsys.readouterr().err
+        assert f"entre 1 y {cli.MAX_PAGES}" in err and "Traceback" not in err
+
+
+def test_search_over_the_request_budget_exits_2_before_hitting_the_site(run):
+    client = Scripted()
+    rc, out, err = run(["search", "--operation", "rent", "--area", "belgrano+3000m", "--pages", str(cli.MAX_PAGES)], client)
+    assert rc == 2 and err.startswith("error:") and "el tope es" in err and "Traceback" not in err
+    assert out == "" and client.calls == []
+
+
+def test_watch_reports_a_broken_saved_search_and_keeps_going(run, tmp_path):
+    assert run(["search", "--location", "belgrano", "--operation", "rent", "--save", "buena"])[0] == 0
+    Store(str(tmp_path / "cli.db")).set_config("watch:rota", json.dumps({"location": "lugar-inventado"}))
+    rc, out, err = run(["watch"])
+    assert rc == 0 and "buena: 0 nuevos" in out and "Traceback" not in out + err
+    assert [ln for ln in out.splitlines() if ln.startswith("rota: error: ")]
+
+
+def test_watch_prints_price_drops_and_notifies_with_counts_only(run, monkeypatch):
+    assert run(["search", "--location", "belgrano", "--operation", "rent", "--save", "mi"])[0] == 0
+    cheaper = Scripted(page([posting("1", op="Alquiler", amount=600000, currency="$", cur_id="1")]))
+    notes = []
+    monkeypatch.setattr(cli, "_notify", notes.append)
+    rc, out, _ = run(["watch", "--notify"], cheaper)
+    assert rc == 0 and "bajas de precio: 1" in out and "800,000 -> 600,000" in out
+    assert notes == ["0 avisos nuevos, 1 bajas de precio"]       # sólo cuentas: nada del texto de los avisos
+
+
+def test_notify_runs_a_fixed_command_without_shell_and_survives_a_dead_desktop(monkeypatch):
+    calls = []
+
+    def fake_run(cmd, **kw):
+        calls.append((cmd, kw))
+        raise cli.subprocess.TimeoutExpired(cmd, 10)
+
+    monkeypatch.setattr(cli.shutil, "which", lambda name: "/usr/bin/notify-send")
+    monkeypatch.setattr(cli.subprocess, "run", fake_run)
+    cli._notify("2 avisos nuevos")                                # el timeout no se propaga
+    (cmd, kw), = calls
+    assert cmd == ["/usr/bin/notify-send", "Zonaprop", "2 avisos nuevos"]
+    assert kw.get("shell") is not True and kw["timeout"] == 10
+
+    calls.clear()
+    monkeypatch.setattr(cli.shutil, "which", lambda name: None)   # sin notify-send: no hace nada
+    cli._notify("x")
+    assert calls == []
+
+
+def test_install_without_json_prints_the_human_summary(tmp_path, capsys):
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / ".claude.json").write_text("{}", encoding="utf-8")
+    assert cli.main(["install", "--home", str(home), "--no-links", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert out.strip() and not out.lstrip().startswith("{")
+
+
+def test_mcp_http_without_token_exits_2_with_a_readable_error(monkeypatch, capsys):
+    monkeypatch.delenv("ZP_MCP_TOKEN", raising=False)
+    assert cli.main(["mcp", "--http"]) == 2
+    captured = capsys.readouterr()
+    assert captured.err.startswith("error:") and "ZP_MCP_TOKEN" in captured.err
+    assert "Traceback" not in captured.err and captured.out == ""
+
+
+def test_progress_line_is_cut_to_the_terminal_width(monkeypatch):
+    import io
+    import os
+
+    class FakeTTY(io.StringIO):
+        def isatty(self):
+            return True
+
+    monkeypatch.setenv("TERM", "xterm-256color")
+    monkeypatch.setattr(cli.shutil, "get_terminal_size", lambda fallback=(100, 20): os.terminal_size((30, 20)))
+    tty = FakeTTY()
+    with cli.Progress(stream=tty) as prog:
+        prog.step("buscando en una zona con un nombre larguísimo " * 3, "Belgrano (1/1) · pág 1/9", 0, 9)
+    bar = tty.getvalue().split("\r\033[K")[-2]           # la barra viva (el último trozo es el borrado final)
+    assert "0% (0/9)" in bar and len(bar) <= 30 and bar.endswith("…")

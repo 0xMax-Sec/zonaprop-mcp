@@ -355,3 +355,104 @@ def test_check_updates_has_a_total_page_budget_per_call(tmp_path: Path, monkeypa
     out = mcp_server.check_updates(max_pages=10_000)
     assert len(client.calls) <= mcp_server.MAX_PAGES_UPDATES
     assert any("new" in s for s in out["searches"]) and any("tope" in s.get("error", "") for s in out["searches"])
+
+
+def test_search_listings_limit_truncates_and_says_how_many_are_left(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`limit` acota lo que vuelve al agente; el resto queda en la base y se avisa cuántos son."""
+    service, _ = _make_service(tmp_path, [_raw_posting(str(600 + n)) for n in range(3)])
+    monkeypatch.setattr(mcp_server, "svc", lambda: service)
+    out = mcp_server.search_listings(operation="rent", property_type="depto", location="belgrano", limit=1)
+    assert len(out["items"]) == 1 and "2 avisos más" in out["truncated"] and "get_listing" in out["truncated"]
+
+
+@pytest.mark.parametrize("name", ["!!!", "   "])
+def test_save_search_invalid_name_is_an_error_dict(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+    service, _ = _make_service(tmp_path, [_raw_posting("701")])
+    monkeypatch.setattr(mcp_server, "svc", lambda: service)
+    key = mcp_server.search_listings(operation="rent", property_type="depto", location="belgrano")["searchKey"]
+    out = mcp_server.save_search(key, name)
+    assert list(out) == ["error"] and "nombre inválido" in out["error"] and "Traceback" not in out["error"]
+    assert mcp_server.saved_searches() == {"searches": {}}
+
+
+def test_save_search_over_the_cap_is_an_error_dict(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    service, _ = _make_service(tmp_path, [_raw_posting("711")])
+    monkeypatch.setattr(mcp_server, "svc", lambda: service)
+    key = mcp_server.search_listings(operation="rent", property_type="depto", location="belgrano")["searchKey"]
+    for n in range(service.MAX_WATCHES):
+        assert "saved" in mcp_server.save_search(key, f"busqueda {n}")
+    out = mcp_server.save_search(key, "una de más")
+    assert list(out) == ["error"] and str(service.MAX_WATCHES) in out["error"]
+    assert len(mcp_server.saved_searches()["searches"]) == service.MAX_WATCHES
+
+
+def test_check_updates_service_failure_is_an_error_dict(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Si el chequeo entero falla (no una búsqueda suelta), la tool devuelve el error como dato."""
+    service, _ = _make_service(tmp_path)
+    monkeypatch.setattr(mcp_server, "svc", lambda: service)
+
+    def boom(pages: Any = None) -> Any:
+        raise mcp_server.ZonapropError("HTTP 403 bloqueado")
+
+    monkeypatch.setattr(service, "check_updates", boom)
+    assert mcp_server.check_updates() == {"error": "HTTP 403 bloqueado"}
+
+
+def test_export_outputs_ignores_open_files_outside_stdio(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Por HTTP/SSE nunca se abre nada en la máquina del servidor: open_files se ignora y se avisa."""
+    service, _ = _make_service(tmp_path, [_raw_posting("721")])
+    monkeypatch.setattr(mcp_server, "svc", lambda: service)
+    monkeypatch.setattr(mcp_server, "output_paths", lambda name: (tmp_path / f"{name}.xlsx", tmp_path / f"{name}.html"))
+    opened: list[Any] = []
+    monkeypatch.setattr(mcp_server.outputs, "open_file", lambda p: opened.append(p) or True)
+    monkeypatch.setitem(mcp_server._state, "transport", "streamable-http")
+    key = mcp_server.search_listings(operation="rent", property_type="depto", location="belgrano")["searchKey"]
+    out = mcp_server.export_outputs(key, name="http", open_files=True)
+    assert "se ignora fuera de stdio" in out["note"] and opened == []
+
+
+def test_price_history_lists_snapshots_and_is_empty_for_unknown_id(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    service, client = _make_service(tmp_path, [_raw_posting("731", amount=800_000)])
+    monkeypatch.setattr(mcp_server, "svc", lambda: service)
+    kw = {"operation": "rent", "property_type": "depto", "location": "belgrano"}
+    mcp_server.search_listings(**kw)
+    client.postings[:] = [_raw_posting("731", amount=700_000)]
+    mcp_server.search_listings(**kw)
+    assert [h["amount"] for h in mcp_server.price_history("731")] == [800_000, 700_000]
+    assert mcp_server.price_history("no-existe") == []
+
+
+def _asgi_bearer(token: str, scope: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Pasa `scope` por _BearerAuthApp: devuelve (mensajes que salieron, scopes que llegaron a la app de adentro)."""
+    sent: list[dict[str, Any]] = []
+    reached: list[dict[str, Any]] = []
+
+    async def inner(sc: Any, receive: Any, send: Any) -> None:
+        reached.append(sc)
+
+    async def receive() -> dict[str, Any]:
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(msg: dict[str, Any]) -> None:
+        sent.append(msg)
+
+    asyncio.run(mcp_server._BearerAuthApp(inner, token)(scope, receive, send))
+    return sent, reached
+
+
+def test_bearer_wrong_token_is_401_and_never_reaches_the_app() -> None:
+    secret = "s" * 16
+    scope = {"type": "http", "headers": [(b"authorization", b"Bearer " + b"x" * 16)]}
+    sent, reached = _asgi_bearer(secret, scope)
+    assert sent[0]["status"] == 401 and reached == []
+    assert secret.encode() not in b"".join(m.get("body", b"") for m in sent)
+
+
+def test_bearer_valid_token_reaches_the_app_and_lifespan_passes_through() -> None:
+    secret = "s" * 16
+    ok = {"type": "http", "headers": [(b"Authorization", f"Bearer {secret}".encode())]}
+    sent, reached = _asgi_bearer(secret, ok)
+    assert sent == [] and reached == [ok]
+    lifespan = {"type": "lifespan"}                      # no es una request: sin cabeceras, igual tiene que arrancar
+    sent, reached = _asgi_bearer(secret, lifespan)
+    assert sent == [] and reached == [lifespan]

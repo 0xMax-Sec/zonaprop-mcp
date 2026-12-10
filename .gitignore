@@ -5,6 +5,7 @@ __pycache__/
 .ruff_cache/
 .coverage
 gate-report/
+graphify-out/
 *.db
 /*.html
 /*.xlsx

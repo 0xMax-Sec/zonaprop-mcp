@@ -73,6 +73,9 @@ URL o filtros ──► urlparse ──► service.resolve ──► client ─�
 |---|---|---|
 | `test_zonaprop.py` | Normalizador, parser de URL, servicio, base, regresiones del e2e y del review | No |
 | `test_security.py` | Las fronteras de confianza (es el control S1 del gate) | No |
+| `test_client.py` | Cliente HTTP: variables de entorno, bloqueos, reintentos, paginado, y la falla del backup en `atomic_write` | No |
+| `test_normalize.py` | Tablas de casos del normalizador (números, moneda, precio, fotos, duplicados, link del aviso, expensas dudosas) y del parser de URL | No |
+| `conftest.py` | Cierra las bases SQLite que abre cada test | No |
 | `test_cli.py` | Cada comando de la CLI de punta a punta | No |
 | `test_probe.py` | Diagnóstico de conectividad y calibración de ubicaciones | No |
 | `test_mcp_stdio.py` | El servidor MCP levantado como proceso, hablando el protocolo real | No |
