@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Tarjeta de puntaje: mide lo mismo en cada versión para corroborar que la nueva es mejor. Sin red.
 
-    python scripts/scorecard.py --label v1.1 [--note "..."] [--shots docs/img/despues]
+    python scripts/scorecard.py --label v1.1 [--note "..."] [--shots CARPETA]
 
-Guarda las mediciones en docs/scorecard.json (una entrada por etiqueta) y regenera docs/SCORECARD.md.
+Guarda las mediciones en docs/scorecard.json (una entrada por etiqueta) y regenera docs/SCORECARD.md con la última.
 Necesita Playwright (dev) y, para contar las oportunidades del Excel, LibreOffice (`soffice`); sin él queda "n/d".
 """
 from __future__ import annotations
@@ -195,15 +195,12 @@ def _cell(value) -> str:
 
 
 def render(data: dict) -> str:
-    labels = list(data)
-    head = "| Qué se mide | " + " | ".join(labels) + " | Meta |"
-    rows = [head, "|---|" + "---|" * (len(labels) + 1)]
-    for key, desc, goal in METRICS:
-        rows.append(f"| {desc} | " + " | ".join(_cell(data[lb]["m"].get(key, "—")) for lb in labels) + f" | {goal} |")
-    notes = [f"- **{lb}:** {data[lb]['nota']}" for lb in labels if data[lb].get("nota")]
-    return ("# Tarjeta de puntaje\n\nMisma medición en cada versión (`python scripts/scorecard.py --label <versión>`), "
-            "sin red: casos trampa de `tests/fixtures/trampas.jsonl` y el corpus de 264 avisos.\n\n"
-            + "\n".join(rows) + ("\n\n" + "\n".join(notes) if notes else "") + "\n")
+    """Sólo la última medición contra la meta: el historial por etiqueta queda en docs/scorecard.json."""
+    m = data[list(data)[-1]]["m"]
+    rows = ["| Qué se mide | Hoy | Meta |", "|---|---|---|"]
+    rows += [f"| {desc} | {_cell(m.get(key, '—'))} | {goal} |" for key, desc, goal in METRICS]
+    return ("# Tarjeta de puntaje\n\nSe mide sin red con `python scripts/scorecard.py --label <versión>`: "
+            "casos trampa de `tests/fixtures/trampas.jsonl` y el corpus de 264 avisos.\n\n" + "\n".join(rows) + "\n")
 
 
 def main() -> None:

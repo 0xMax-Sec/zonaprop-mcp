@@ -291,6 +291,16 @@ def _without_zonaprop_server(doc: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _reject_headerless_zonaprop(raw: str, doc: dict[str, Any], path: Path) -> None:
+    servers = doc.get("mcp_servers")
+    if isinstance(servers, dict) and "zonaprop" in servers and not any(_ZP_HEADER_RE.match(ln) for ln in raw.splitlines()):
+        raise ValueError(
+            f"{path}: 'zonaprop' ya está declarado en [mcp_servers] con una forma que el instalador no edita "
+            "(tabla inline o claves con punto). Borrá esa entrada a mano o pasala a [mcp_servers.zonaprop] "
+            "y volvé a correr."
+        )
+
+
 def _rewrite_codex_lines(raw_before: str, block: str, *, uninstall: bool) -> tuple[bool, str]:
     out: list[str] = []
     pending: list[str] = []
@@ -330,7 +340,9 @@ def _apply_codex_target(
     _reject_symlinks(path, root)
     raw_before = path.read_text(encoding="utf-8") if path.is_file() else None
     before_doc = _validate_toml(raw_before, path) if raw_before else {}
-    old = (before_doc.get("mcp_servers") or {}).get("zonaprop") or {}
+    _reject_headerless_zonaprop(raw_before or "", before_doc, path)
+    servers = before_doc.get("mcp_servers")  # si no es una tabla, la validación de abajo rechaza el archivo
+    old = servers.get("zonaprop") if isinstance(servers, dict) else None
     # ponytail: sólo se conserva env; otras claves propias (startup_timeout_sec...) se pierden al reinstalar.
     block = _codex_block(mcp_bin, {**_str_dict(old.get("env") if isinstance(old, dict) else None), **env})
     if raw_before is None or not raw_before.strip():

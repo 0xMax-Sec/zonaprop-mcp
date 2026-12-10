@@ -72,3 +72,12 @@ def test_version_is_the_same_everywhere():
     declared = tomllib.loads((KIT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     assert zonaprop.__version__ == declared
     assert f"## {declared} " in (KIT / "CHANGELOG.md").read_text(encoding="utf-8")
+
+
+def test_scorecard_shows_only_the_latest_measurement_and_matches_its_data():
+    """La tarjeta publica el estado actual contra la meta; el historial por etiqueta queda en el JSON."""
+    r = run("-c", "import json, sys; sys.path.insert(0, 'scripts'); import scorecard as s; "
+                  "print(s.render(json.loads(s.DATA.read_text(encoding='utf-8'))), end='')")
+    card = (KIT / "docs/SCORECARD.md").read_text(encoding="utf-8")
+    assert r.returncode == 0 and r.stdout == card
+    assert "| Qué se mide | Hoy | Meta |" in card and "v0.5" not in card

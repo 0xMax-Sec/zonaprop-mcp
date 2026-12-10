@@ -503,17 +503,48 @@ def test_codex_invalid_toml_is_rejected_untouched_even_on_uninstall(tmp_path: Pa
     assert not cfg.with_name("config.toml.bak").exists()
 
 
-def test_codex_zonaprop_declared_inline_is_not_duplicated_and_file_stays_intact(tmp_path: Path) -> None:
-    """`zonaprop = {...}` bajo `[mcp_servers]` no tiene header propio: agregar `[mcp_servers.zonaprop]` lo duplicaría."""
+def test_codex_mcp_servers_that_is_not_a_table_fails_cleanly_and_file_stays_intact(tmp_path: Path) -> None:
+    """`mcp_servers = 5` es TOML válido: instalar lo rechaza con un error legible (antes, AttributeError)."""
     home = tmp_path / "home"
     cfg = home / ".codex" / "config.toml"
     cfg.parent.mkdir(parents=True)
-    raw = '[mcp_servers]\notra = { command = "otra-mcp" }\nzonaprop = { command = "viejo" }\n'
+    raw = 'model = "gpt-5"\nmcp_servers = 5\n'
     cfg.write_text(raw, encoding="utf-8")
 
     with pytest.raises(ValueError, match="TOML inválido"):
-        installer.install_all(home=home, targets=["codex"], mcp_bin="/bin/zp-mcp", link_cli=False, install_skill=False)
+        installer.install_all(home=home, targets=["codex"], link_cli=False, install_skill=False)
+    installer.install_all(home=home, targets=["codex"], link_cli=False, install_skill=False, uninstall=True)
     assert cfg.read_text(encoding="utf-8") == raw
+    assert not cfg.with_name("config.toml.bak").exists()
+
+
+@pytest.mark.parametrize("uninstall", [False, True], ids=["install", "uninstall"])
+@pytest.mark.parametrize(
+    "raw",
+    [
+        '[mcp_servers]\notra = { command = "otra-mcp" }\nzonaprop = { command = "viejo", args = [] }\n',
+        '[mcp_servers]\notra = { command = "otra-mcp" }\nzonaprop.command = "viejo"\n',
+        'mcp_servers.zonaprop.command = "viejo"\n',
+    ],
+    ids=["inline", "dotted-under-table", "dotted-at-root"],
+)
+def test_codex_zonaprop_declared_without_own_header_is_rejected_with_clear_message(
+    tmp_path: Path, raw: str, uninstall: bool
+) -> None:
+    """Inline o con claves con punto no tienen header propio: el instalador no las edita, avisa y no toca nada."""
+    home = tmp_path / "home"
+    cfg = home / ".codex" / "config.toml"
+    cfg.parent.mkdir(parents=True)
+    cfg.write_bytes(raw.encode("utf-8"))
+
+    with pytest.raises(ValueError, match="el instalador no edita") as exc:
+        installer.install_all(
+            home=home, targets=["codex"], mcp_bin="/bin/zp-mcp", link_cli=False, install_skill=False, uninstall=uninstall
+        )
+    assert str(cfg) in str(exc.value) and "[mcp_servers.zonaprop]" in str(exc.value)
+    assert "viejo" not in str(exc.value)
+    assert cfg.read_bytes() == raw.encode("utf-8")
+    assert not cfg.with_name("config.toml.bak").exists()
 
 
 def test_codex_zonaprop_header_glued_to_previous_line_gets_a_blank_separator(tmp_path: Path) -> None:
