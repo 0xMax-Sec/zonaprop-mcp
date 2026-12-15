@@ -136,8 +136,9 @@ def parse_url(url: str) -> ParsedUrl:
             rest = rest.replace(s, "").strip("-")
 
     patterns = [
-        (r"(?:^|-)(\d+)-ambientes?(?=-|$)", lambda m: {"ambientesminimo": int(m[1]), "ambientesmaximo": int(m[1])}),
+        # «mas-de-N» va antes que «N-ambientes»: si no, la regla general se queda con el número y deja «mas-de» como ubicación
         (r"(?:^|-)mas-de-(\d+)-ambientes(?=-|$)", lambda m: {"ambientesminimo": int(m[1]) + 1}),
+        (r"(?:^|-)(\d+)-ambientes?(?=-|$)", lambda m: {"ambientesminimo": int(m[1]), "ambientesmaximo": int(m[1])}),
         (r"(?:^|-)(\d+)-habitacion(?:es)?(?=-|$)", lambda m: {"habitacionesminimo": int(m[1]), "habitacionesmaximo": int(m[1])}),
         (r"(?:^|-)menos-(\d+)-(pesos|dolar(?:es)?)(?=-|$)",
          lambda m: {"preciomax": int(m[1]), "moneda": "1" if m[2] == "pesos" else "2"}),

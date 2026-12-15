@@ -310,12 +310,26 @@ def _pages(value: str) -> int:
     return n
 
 
+class _Parser(argparse.ArgumentParser):
+    """argparse (antes de 3.14) toma `-34.56,-58.45` por una opción y falla con «expected one argument»: las
+    coordenadas, que en Argentina son siempre negativas, se unen a su flag con `=`."""
+
+    def parse_known_args(self, args=None, namespace=None):  # type: ignore[override]
+        glued: list[str] = []
+        for arg in sys.argv[1:] if args is None else args:
+            if glued and glued[-1] in ("--near", "--area") and re.match(r"-\d", arg):
+                glued[-1] += f"={arg}"
+            else:
+                glued.append(arg)
+        return super().parse_known_args(glued, namespace)
+
+
 def build_parser() -> argparse.ArgumentParser:
     p_net = argparse.ArgumentParser(add_help=False)
     p_net.add_argument("--no-progress", action="store_true", default=argparse.SUPPRESS,
                        help="Oculta el indicador de carga en stderr")
 
-    ap = argparse.ArgumentParser(prog="zonaprop", description="Buscador de inmuebles de Zonaprop: CLI y servidor MCP")
+    ap = _Parser(prog="zonaprop", description="Buscador de inmuebles de Zonaprop: CLI y servidor MCP")
     ap.add_argument("-v", "--verbose", action="store_true")
     ap.add_argument("--no-progress", action="store_true", help="Oculta el indicador de carga en stderr")
     sub = ap.add_subparsers(dest="cmd", required=True)

@@ -19,8 +19,8 @@ def norm(text):
 
 
 def csv_safe(value):
-    """Texto de anunciantes: una celda que empieza con = + - @ no debe ejecutarse como fórmula."""
-    return "'" + value if isinstance(value, str) and value[:1] in ("=", "+", "-", "@") else value
+    """Texto de anunciantes: una celda que empieza con = + - @ (o TAB/CR) no debe ejecutarse como fórmula."""
+    return "'" + value if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
 
 
 def money(n):

@@ -164,10 +164,10 @@ class Polygon:
             best2 = _seg_d2(ring, s, e, x, y, best2)
         return math.sqrt(best2)
 
-    def _vertices(self, step: int = 1):
+    def _vertices(self):
         for part in self.parts:
             for ring in part:
-                yield from zip(ring.xs[:-1:step], ring.ys[:-1:step], strict=True)
+                yield from zip(ring.xs[:-1], ring.ys[:-1], strict=True)
 
 
 def _poly_gap(a: Polygon, b: Polygon, limit: float) -> float:
@@ -544,7 +544,7 @@ def _leaves_caba(area: Area) -> bool:
         return False
     for b in area.barrios:
         near = [p for n, p in bar.items() if n != b and _poly_gap(p, bar[b], EDGE_M) < EDGE_M]
-        for x, y in bar[b]._vertices(step=3):
+        for x, y in bar[b]._vertices():  # todos: un tramo de borde puede ser un solo segmento (Villa Real)
             if all(p._dist_xy(x, y, EDGE_M) >= EDGE_M for p in near):
                 return True
     return False

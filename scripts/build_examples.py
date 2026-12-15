@@ -35,7 +35,8 @@ def anonymize(items: list[dict]) -> list[dict]:
     for it in items:
         pub = it["contact"].get("agencyName") or ""
         names.setdefault(pub, f"Anunciante {len(names) + 1}")
-        it["description"] = HANDLE.sub("@…", it.get("description") or "")
+        for field in ("title", "description"):
+            it[field] = HANDLE.sub("@…", it.get(field) or "")
         it["contact"] = {"agencyName": names[pub], "publisherId": None, "whatsapp": None}
         loc = it["location"]
         loc["address"] = ALTURA.sub(lambda m: str(int(m.group(1)) // 100 * 100), loc.get("address") or "") or None

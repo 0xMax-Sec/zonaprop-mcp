@@ -52,6 +52,8 @@ def street_names(addresses) -> re.Pattern:
     """Las calles de las direcciones del kit, sin tildes ni "Av."/"Dr.": así "Húsares 2200" también cubre "Husares al"."""
     cores = {_PREFIX.sub("", _fold(_street(a) or "")) for a in addresses}
     cores = sorted((c for c in cores if len(c) >= 4), key=len, reverse=True)
+    if not cores:  # sin calles conocidas, una alternancia vacía tomaría cualquier número de 3 a 5 cifras por altura
+        return re.compile(r"(?!)")
     return re.compile(r"(?<![a-z])(?:" + "|".join(map(re.escape, cores)) + r")\s*,?\s*(?:al\s+|n[°ºo.]*\s*)?(\d{3,5})(?!\d)")
 
 

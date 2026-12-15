@@ -502,7 +502,8 @@ def _row_from_item(item: dict[str, Any]) -> dict[str, Any]:
         "mapa": (MAP_LABELS[0] if exact_addr else MAP_LABELS[1]) if coords else None,
         "moneda": m["currency"],
         "precio": m["price"],
-        "expensas": m["expenses"] if m["expenses_currency"] == "ARS" else None,
+        # En pesos, o en la moneda del precio: si se suman al total tienen que estar en la celda que suma la fórmula.
+        "expensas": m["expenses"] if m["expenses_currency"] in ("ARS", m["currency"]) else None,
         "m2": area_m2(item),
         "ambientes": item.get("rooms") if isinstance(item.get("rooms"), int) else None,
         "anunciante": _text((item.get("contact") or {}).get("agencyName"), 120),
@@ -741,7 +742,7 @@ def _write_row(ws, r: int, row: dict[str, Any], extras: Sequence[str] = ()) -> N
     fmt = '"US$" #,##0;("US$" #,##0);"-"' if row.get("moneda") == "USD" else '"$" #,##0;("$" #,##0);"-"'
     for key in ("precio", "total", "ppm2", "zona_med", "entrada"):
         ws[f"{COL[key]}{r}"].number_format = fmt
-    ws[f"{COL['expensas']}{r}"].number_format = '"$" #,##0;("$" #,##0);"-"'
+    ws[f"{COL['expensas']}{r}"].number_format = fmt if row.get("_sum") else '"$" #,##0;("$" #,##0);"-"'
     ws[f"{COL['vs_zona']}{r}"].number_format = '+0.0%;-0.0%;"0.0%"'
     for key in ("visita", "fecha"):
         ws[f"{COL[key]}{r}"].number_format = "dd/mm/yyyy"
