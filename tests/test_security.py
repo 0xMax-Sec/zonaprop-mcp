@@ -507,6 +507,16 @@ def _asgi_bearer(token: str, scope: dict[str, Any]) -> tuple[list[dict[str, Any]
     return _asgi_call(mcp_server._BearerAuthApp(inner, token), scope), reached
 
 
+def test_bearer_also_guards_websocket_scopes_and_only_lifespan_goes_through_without_credentials():
+    token = "t" * 32
+    good = [(b"authorization", f"Bearer {token}".encode())]
+    sent, reached = _asgi_bearer(token, {"type": "websocket", "headers": []})
+    assert sent == [{"type": "websocket.close", "code": 1008}] and reached == []
+    assert _asgi_bearer(token, {"type": "websocket", "headers": [(b"authorization", b"Bearer otro")]})[1] == []
+    assert len(_asgi_bearer(token, {"type": "websocket", "headers": good})[1]) == 1
+    assert len(_asgi_bearer(token, {"type": "lifespan"})[1]) == 1
+
+
 def test_http_transport_always_requires_bearer_even_on_loopback(monkeypatch):
     """Un túnel que reescribe Host a localhost pasa el anti-rebinding: el token es la única barrera."""
     monkeypatch.delenv("ZP_MCP_TOKEN", raising=False)

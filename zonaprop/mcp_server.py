@@ -464,11 +464,12 @@ class _BearerAuthApp:
         self.expected = f"Bearer {token}".encode()
 
     async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
-        if scope.get("type") != "http":
-            await self.app(scope, receive, send)
-            return
+        kind = scope.get("type")
         auth = next((v for k, v in scope.get("headers") or () if k.lower() == b"authorization"), b"")
-        if not hmac.compare_digest(auth.strip(), self.expected):
+        if kind != "lifespan" and not hmac.compare_digest(auth.strip(), self.expected):
+            if kind != "http":  # websocket (u otro tipo que aparezca): tampoco pasa sin credencial
+                await send({"type": "websocket.close", "code": 1008})
+                return
             body = json.dumps({"error": "Bearer token requerido o inválido"}).encode("utf-8")
             await send({
                 "type": "http.response.start",

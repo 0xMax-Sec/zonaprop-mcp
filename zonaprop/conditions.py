@@ -69,9 +69,10 @@ DEPOSIT_RX = (
     _rx(r"()mes\s+de\s+deposito"),
 )
 GUARANTEE_RX = (
-    # sin límite de palabra a la derecha: los renglones vienen pegados ("propietariaContrato")
-    ("propietaria", _rx(r"(?:garantias?|gtia\.?)(?:\s+(?:[a-z]+\s+){0,3}?)?(?:propietari|propiertari|propietati|inmueble"
-                         r"|propiedad|caba|capital)|propietaria\s+(?:en|de)\s+(?:caba|capital)|(?:inmueble|propiedad)\s+(?:de|en)\s+garantia"
+    # sin límite de palabra a la derecha: los renglones vienen pegados ("propietariaContrato"). La terminación es
+    # opcional y sólo sirve para que la evidencia muestre la palabra entera.
+    ("propietaria", _rx(r"(?:garantias?|gtia\.?)(?:\s+(?:[a-z]+\s+){0,3}?)?(?:(?:propietari|propiertari|propietati)[ao]?s?"
+                         r"|inmueble|propiedad|caba|capital)|propietaria\s+(?:en|de)\s+(?:caba|capital)|(?:inmueble|propiedad)\s+(?:de|en)\s+garantia"
                          r"|(?:propiedad|inmueble)\s+(?:[a-z]+\s+){0,2}?como\s+garantia|propiedad\s+de\s+(?:un\s+)?familiar"
                          r"|garante\s+(?:[a-z]+\s+){0,2}?(?:caba|capital|propietario|propiedad)"
                          r"|titulo\s+de\s+propiedad\s+(?:[a-z]+\s+){0,3}?garant")),
