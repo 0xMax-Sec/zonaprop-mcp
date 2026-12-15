@@ -2,7 +2,7 @@
 
 Parte del corpus real `fixtures/corpus_belgrano_2amb.jsonl` (264 avisos de Belgrano, 26/11/2026) y lo lleva a la
 forma de `normalize.normalize()`, más `attributes` y `geo` SIMULADOS: los arman attributes.py y geo.py, que se
-desarrollan en paralelo. Acá sólo importa que tengan la forma del contrato (docs/V04_DISENO.md).
+desarrollan en paralelo. Acá sólo importa que tengan la forma del contrato (docs/DISENO.md).
 """
 from __future__ import annotations
 

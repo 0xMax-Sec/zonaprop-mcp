@@ -2,13 +2,14 @@
 
 # zonaprop-mcp
 
-**Buscá dónde vivir en Zonaprop desde tu asistente de IA o la terminal,<br>y decidí con los datos que el portal no te muestra.**
+**Buscá avisos inmobiliarios de Zonaprop Argentina desde tu asistente de IA o la terminal,<br>y decidí con los datos que el portal no te muestra.**
+
+<sub>MCP es el protocolo con el que asistentes como Claude, ChatGPT o Codex usan herramientas externas: instalás esto y le pedís la búsqueda en lenguaje natural.</sub>
 
 [![Gate CI](https://github.com/0xMax-Sec/zonaprop-mcp/actions/workflows/gate.yml/badge.svg)](https://github.com/0xMax-Sec/zonaprop-mcp/actions/workflows/gate.yml)
 [![CodeQL](https://github.com/0xMax-Sec/zonaprop-mcp/actions/workflows/codeql.yml/badge.svg)](https://github.com/0xMax-Sec/zonaprop-mcp/actions/workflows/codeql.yml)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/0xMax-Sec/zonaprop-mcp/badge)](https://securityscorecards.dev/viewer/?uri=github.com/0xMax-Sec/zonaprop-mcp)
 [![Versión](https://img.shields.io/github/v/release/0xMax-Sec/zonaprop-mcp?label=versi%C3%B3n&color=C2410C)](https://github.com/0xMax-Sec/zonaprop-mcp/releases/latest)
-![Licencia MIT](https://img.shields.io/badge/licencia-MIT-0F766E)
+[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-0F766E)](LICENSE)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/portada/escritorio-oscuro.png">
@@ -21,7 +22,7 @@
 <sub>El dashboard que genera cada búsqueda, con datos de ejemplo anonimizados
 ([`examples/salidas/`](examples/salidas/)).</sub>
 
-[Instalación](#en-dos-pasos) ·
+[En dos pasos](#en-dos-pasos) ·
 [Cómo se usa](#tres-formas-de-usarlo) ·
 [Excel y dashboard](#salidas-excel-de-seguimiento-y-dashboard-con-mapa) ·
 [Tools MCP](#tools-y-prompts-del-servidor-mcp) ·
@@ -35,7 +36,7 @@
 ## En dos pasos
 
 ```bash
-pipx install git+https://github.com/0xMax-Sec/zonaprop-mcp   # o: uv tool install git+https://…
+pipx install git+https://github.com/0xMax-Sec/zonaprop-mcp   # o: uv tool install git+https://github.com/0xMax-Sec/zonaprop-mcp
 zonaprop install     # lo registra en Claude Code, Cursor, Codex, Gemini CLI…
 ```
 
@@ -60,7 +61,7 @@ y el dashboard con mapa.
 
 | En el portal | Con `zonaprop-mcp` |
 |---|---|
-| El barrio lo carga el anunciante: 1 de cada 4 avisos de "Belgrano" está fuera del barrio (26,6 % de 252 medidos). | **`--area "belgrano+300m"`**: el polígono oficial de CABA más el margen que elijas, o un radio alrededor de un punto. |
+| El barrio lo carga el anunciante: 1 de cada 4 avisos de "Belgrano" está fuera del barrio (26,6 % de los 252 con coordenadas exactas, sobre 264 avisos). | **`--area "belgrano+300m"`**: el polígono oficial de CABA más el margen que elijas, o un radio alrededor de un punto. |
 | Filtros de casilla que pierden lo que el aviso sólo dice en el texto. | **14 atributos leídos del texto**, con negaciones ("no se aceptan mascotas") y la frase citada. ≥ 95 % de acierto sobre 264 avisos etiquetados a mano. |
 | Tope de precio sin expensas, monedas mezcladas y "Reservado" a $1. | **Presupuesto total con expensas.** Lo absurdo se descarta y lo dudoso se **marca**: expensas mal cargadas, precio a consultar, ubicación inválida, posible duplicado. |
 | Ajuste, depósito y garantías enterrados en la descripción. | **Condiciones del alquiler** extraídas con su evidencia, **cuánto necesitás para entrar** y la **distancia a tu trabajo o facultad** (`--near`). |
@@ -297,6 +298,16 @@ Cada hoja y cada panel, en detalle: [`docs/TECNICO.md`](docs/TECNICO.md#salidas-
 
 ## Seguridad y controles automáticos
 
+El texto de los avisos lo escribe el anunciante, así que se trata como dato no confiable: se limpia antes de llegar al
+agente y nunca se ejecuta como fórmula ni como HTML. Y hay controles automáticos que bloquean cada cambio al código
+que no los pase. Las revisiones están en [`REVIEW.md`](REVIEW.md) y los controles, con sus umbrales, en
+[`gates/README.md`](gates/README.md).
+
+Para avisar de una vulnerabilidad: [`SECURITY.md`](SECURITY.md).
+
+<details>
+<summary><b>Fronteras de confianza y los 9 controles del gate</b></summary>
+
 ```mermaid
 flowchart LR
     A["CLI / Agente MCP"] --> B["urlparse + service.resolve"]
@@ -317,6 +328,8 @@ Antes de cada push y en GitHub Actions corre `bash scripts/gate.sh`, el *gate*: 
 complejidad, tests con cobertura, código duplicado, datos y catálogos, fronteras de confianza, análisis estático,
 dependencias vulnerables, techos de versión y secretos). Umbrales y cómo se probó: [`gates/README.md`](gates/README.md).
 
+</details>
+
 <details>
 <summary><b>Qué corre en GitHub en cada cambio</b></summary>
 
@@ -330,12 +343,11 @@ dependencias vulnerables, techos de versión y secretos). Umbrales y cómo se pr
 | [`pages`](.github/workflows/pages.yml) | cuando cambia el ejemplo | publica la demo del dashboard |
 | Dependabot, alertas de secretos y protección de push | siempre | actualizaciones semanales y bloqueo de secretos antes de que entren |
 
-</details>
-
 Las acciones de terceros van fijadas por hash de commit; los workflows arrancan con permisos de sólo lectura y cada job
-pide sólo lo que necesita escribir. Para avisar de
-una vulnerabilidad: [`SECURITY.md`](SECURITY.md). Para verificar la procedencia de un paquete descargado del release:
+pide sólo lo que necesita escribir. Para verificar la procedencia de un paquete descargado del release:
 `gh attestation verify zonaprop_mcp-*.whl --repo 0xMax-Sec/zonaprop-mcp`.
+
+</details>
 
 ---
 
@@ -353,6 +365,9 @@ una vulnerabilidad: [`SECURITY.md`](SECURITY.md). Para verificar la procedencia 
 
 ## Mapa del repositorio
 
+<details>
+<summary><b>Qué hay en cada carpeta</b> (el detalle completo está en <a href="docs/ESTRUCTURA.md"><code>docs/ESTRUCTURA.md</code></a>)</summary>
+
 | Ruta | Contenido |
 |---|---|
 | [`zonaprop/`](zonaprop/) · [`tests/`](tests/) · [`pyproject.toml`](pyproject.toml) | Paquete Python (CLI `zonaprop` + servidor `zonaprop-mcp`) y tests offline y en vivo (`ZP_LIVE=1`). |
@@ -362,6 +377,8 @@ una vulnerabilidad: [`SECURITY.md`](SECURITY.md). Para verificar la procedencia 
 | [`docs/ESTRUCTURA.md`](docs/ESTRUCTURA.md) · [`docs/TECNICO.md`](docs/TECNICO.md) · [`docs/TESTING.md`](docs/TESTING.md) | Qué es cada archivo · detalle técnico (salidas, fronteras de confianza, Cloudflare, variables de entorno) · cómo probar. |
 | [`gates/README.md`](gates/README.md) · [`REVIEW.md`](REVIEW.md) | Los controles del gate (probado con 12 roturas inyectadas) y el historial de revisiones. |
 | [`AGENTS.md`](AGENTS.md) · [`CLAUDE.md`](CLAUDE.md) | Instrucciones operativas para agentes de IA. |
+
+</details>
 
 ---
 
@@ -375,3 +392,9 @@ matrículas, usuarios, alturas exactas ni domicilios de anunciantes) y el gate l
 Zonaprop son reales.
 
 Proyecto independiente, sin relación comercial ni institucional con Zonaprop, Navent ni QuintoAndar. Distribuido bajo licencia [MIT](LICENSE).
+
+---
+
+[Contribuir](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/0xMax-Sec/zonaprop-mcp/issues)
+
+Hecho por [0xMax-Sec](https://github.com/0xMax-Sec).

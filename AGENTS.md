@@ -21,7 +21,7 @@ salvo que pida otra cosa.
 | `api/normalized.example.json` | El mismo aviso después del normalizador (schema `schemas/listing.schema.json`). |
 | `schemas/` | JSON Schemas (draft 2020-12) de aviso normalizado, registro de dataset y búsqueda guardada. |
 | `data/<fecha>_<tema>/` | Búsquedas ya hechas: `search.json` (criterios, bodies, exclusiones, resumen), `listings.json`, `listings.csv`, `reporte.html`. |
-| `zonaprop/geo.py` · `attributes.py` · `conditions.py` · `tracker.py` · `dashboard.py` · `installer.py` | Filtros propios (área por polígono, atributos y condiciones del alquiler por texto), salidas dinámicas (Excel, mapa con Subte/POIs/Google Maps) e instalador universal de harnesses. Diseño: `docs/V04_DISENO.md`. |
+| `zonaprop/geo.py` · `attributes.py` · `conditions.py` · `tracker.py` · `dashboard.py` · `installer.py` | Filtros propios (área por polígono, atributos y condiciones del alquiler por texto), salidas dinámicas (Excel, mapa con Subte/POIs/Google Maps) e instalador universal de harnesses. Diseño: `docs/DISENO.md`. |
 | `scripts/query.py` | Filtra un `listings.json` sin red (zona, precio, total con expensas, m², calle, orden). |
 | `scripts/setup.sh` | Crea el venv, instala, activa el hook de pre-push, corre el gate y el probe de conectividad. |
 | `scripts/gate.sh` | Quality gate + security gate. Tiene que pasar antes de cada push. Detalle en `gates/README.md`. |

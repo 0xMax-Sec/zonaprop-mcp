@@ -1,6 +1,7 @@
-# Diseño v0.4 · filtros propios, ubicación real, Excel y dashboard
+# Diseño · filtros propios, ubicación real, Excel y dashboard
 
-> **Documento histórico (26/11/2026).** Es el diseño con el que se construyó la v0.4 y se conserva como contexto.
+> **Documento histórico (26/11/2026).** Es el diseño original de los filtros propios, la ubicación real, el Excel y
+> el dashboard, y se conserva como contexto.
 > Lo vigente está en el [README](../README.md), `docs/ESTRUCTURA.md` y `docs/TECNICO.md`. Por ejemplo, el Excel y
 > el dashboard hoy se piden por MCP con una sola tool, `export_outputs`.
 

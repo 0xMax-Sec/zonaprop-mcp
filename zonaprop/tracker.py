@@ -1,4 +1,4 @@
-"""Excel ejecutivo de seguimiento inmobiliario (contrato: docs/V04_DISENO.md § tracker.py).
+"""Excel ejecutivo de seguimiento inmobiliario (contrato: docs/DISENO.md § tracker.py).
 
 Tres hojas coordinadas:
   1. `Avisos`: base operativa con fórmulas en vivo (`Total con expensas`, `Precio por m²`, `Vs. Zona (%)`), estación de
