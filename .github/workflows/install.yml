@@ -1,0 +1,162 @@
+# Instala el paquete como lo documenta el README (pip, pipx, uv) en Linux, macOS y Windows con Python 3.11 y prueba lo instalado:
+# comandos en el PATH, datos empaquetados, registro en los harnesses (home falso) y servidor MCP hablando por stdio.
+name: install
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: install-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+defaults:
+  run:
+    shell: bash
+jobs:
+  install:
+    name: install (${{ matrix.method }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        method: [pip, pipx, uv]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Instalar desde el checkout
+        env:
+          METHOD: ${{ matrix.method }}
+        run: |
+          unix() { if command -v cygpath >/dev/null; then cygpath -u "$1"; else echo "$1"; fi; }
+          win() { if command -v cygpath >/dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
+          venv_python() { for p in "$1/bin/python" "$1/Scripts/python.exe"; do if [ -x "$p" ]; then echo "$p"; return; fi; done; return 1; }
+          case "$METHOD" in
+            pip)
+              python -m venv "$RUNNER_TEMP/venv"
+              V="$RUNNER_TEMP/venv"
+              "$(venv_python "$V")" -m pip install .
+              if [ -d "$V/Scripts" ]; then BIN="$V/Scripts"; else BIN="$V/bin"; fi
+              VENV="$V"
+              ;;
+            pipx)
+              python -m pip install pipx
+              python -m pipx install .
+              BIN="$(unix "$(python -m pipx environment --value PIPX_BIN_DIR)")"
+              VENV="$(unix "$(python -m pipx environment --value PIPX_LOCAL_VENVS)")/zonaprop-mcp"
+              ;;
+            uv)
+              python -m pip install uv
+              python -m uv tool install --python 3.11 .
+              BIN="$(unix "$(python -m uv tool dir --bin)")"
+              VENV="$(unix "$(python -m uv tool dir)")/zonaprop-mcp"
+              ;;
+          esac
+          echo "$(win "$BIN")" >> "$GITHUB_PATH"
+          echo "ZP_VENV_PYTHON=$(win "$(venv_python "$VENV")")" >> "$GITHUB_ENV"
+          echo "ZP_DB=$(win "$RUNNER_TEMP")/zp.db" >> "$GITHUB_ENV"
+      - name: Los comandos instalados responden
+        run: |
+          command -v zonaprop
+          command -v zonaprop-mcp
+          zonaprop --help
+          zonaprop install --help
+      - name: Los datos viajan dentro de la instalación
+        working-directory: ${{ runner.temp }}
+        run: |
+          # Fuera del checkout y con el intérprete de la instalación: lo que se lee es lo que quedó empaquetado.
+          "$ZP_VENV_PYTHON" -I - <<'EOF'
+          import json
+          from importlib import resources
+          import zonaprop
+          assert "site-packages" in zonaprop.__file__, zonaprop.__file__
+          for name in ("barrios_caba.geojson", "subte_caba.json", "zonaprop_location_ids.json", "zonas_aproximadas.json"):
+              assert json.loads((resources.files("zonaprop") / "data" / name).read_text(encoding="utf-8")), name
+          print("datos OK en", zonaprop.__file__)
+          EOF
+      - name: Registrar en un home falso
+        run: |
+          H="$RUNNER_TEMP/home"
+          mkdir -p "$H"
+          zonaprop install --home "$H" --target all --json > "$RUNNER_TEMP/install.json"
+          python - "$RUNNER_TEMP/install.json" installed <<'EOF'
+          import json, os, sys, tomllib
+
+          # Los ocho de siempre tienen que estar; los que se sumen después también se verifican.
+          TARGETS = {"claude-code", "claude-desktop", "antigravity", "gemini", "codex", "opencode", "copilot", "cursor"}
+
+
+          def zonaprop_entry(node):
+              if isinstance(node, dict):
+                  if isinstance(node.get("zonaprop"), dict) and "command" in node["zonaprop"]:
+                      return node["zonaprop"]
+                  for value in node.values():
+                      if (found := zonaprop_entry(value)) is not None:
+                          return found
+
+
+          result, expected = json.load(open(sys.argv[1], encoding="utf-8")), sys.argv[2]
+          assert TARGETS <= set(result["targets"]), sorted(result["targets"])
+          for name, target in result["targets"].items():
+              assert target["status"] == expected, (name, target)
+              for path in target["paths"]:
+                  assert os.path.isfile(path), path
+                  with open(path, "rb") as f:
+                      doc = tomllib.load(f) if path.endswith(".toml") else json.load(f)
+                  entry = zonaprop_entry(doc)
+                  assert entry, (name, path)
+                  command = entry["command"][0] if isinstance(entry["command"], list) else entry["command"]
+                  assert os.path.isabs(command) and os.path.exists(command), (name, command)
+          for skill in result["skills"]:
+              assert os.path.isfile(skill["path"]), skill
+          print("OK:", sorted(result["targets"]))
+          EOF
+          # Idempotente: la segunda corrida no toca nada.
+          zonaprop install --home "$H" --target all --json > "$RUNNER_TEMP/install2.json"
+          python - "$RUNNER_TEMP/install2.json" unchanged <<'EOF'
+          import json, sys
+
+          result = json.load(open(sys.argv[1], encoding="utf-8"))
+          assert {t["status"] for t in result["targets"].values()} == {sys.argv[2]}, result["targets"]
+          EOF
+          zonaprop install --home "$H" --target all --uninstall --json > "$RUNNER_TEMP/uninstall.json"
+          python - "$RUNNER_TEMP/uninstall.json" removed <<'EOF'
+          import json, sys
+
+          result = json.load(open(sys.argv[1], encoding="utf-8"))
+          assert {t["status"] for t in result["targets"].values()} == {sys.argv[2]}, result["targets"]
+          EOF
+      - name: El servidor instalado habla MCP por stdio
+        run: |
+          python - <<'EOF'
+          import json, shutil, subprocess, tempfile, threading
+
+          exe = shutil.which("zonaprop-mcp")
+          assert exe, "zonaprop-mcp no está en el PATH"
+          request = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+              "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "ci", "version": "0"}}}
+          with tempfile.TemporaryFile() as err:
+              proc = subprocess.Popen([exe], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err)
+              line = []
+              reader = threading.Thread(target=lambda: line.append(proc.stdout.readline()), daemon=True)
+              try:
+                  reader.start()
+                  proc.stdin.write((json.dumps(request) + "\n").encode())
+                  proc.stdin.flush()
+                  reader.join(60)
+                  if not line or not line[0]:
+                      err.seek(0)
+                      raise SystemExit("zonaprop-mcp no respondió initialize en 60 s:\n" + err.read().decode(errors="replace"))
+              finally:
+                  proc.kill()
+          reply = json.loads(line[0])
+          assert reply["id"] == 1 and reply["result"]["serverInfo"]["name"] == "zonaprop", reply
+          print("initialize OK:", reply["result"]["serverInfo"])
+          EOF

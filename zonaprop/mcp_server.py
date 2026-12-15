@@ -523,7 +523,7 @@ def run_server(
             mcp.run(transport="stdio")
             return
         app = build_http_app(mode=mode, host=host, allow_hosts=allow_hosts)
-        import uvicorn  # noqa: PLC0415  (dependencia transitiva de mcp; sólo se importa en modo HTTP/SSE)
+        import uvicorn  # noqa: PLC0415  (sólo se importa en modo HTTP/SSE)
 
         uvicorn.run(app, host=host, port=port)
     finally:

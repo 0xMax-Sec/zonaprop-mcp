@@ -123,7 +123,9 @@ ZP_MCP_TOKEN=<secreto> zonaprop mcp --http   # opcional: Streamable HTTP en 127.
 - Corre el gate completo (tests, lint, bandit, dependencias, secretos).
 - `zonaprop probe` con `"ok": true` = el endpoint responde desde esta máquina. Si da `blocked`, ver Cloudflare arriba.
 - `zonaprop install` configura con rutas absolutas Claude Code, Claude Desktop, Antigravity, Gemini CLI, Codex, OpenCode,
-  GitHub Copilot CLI y Cursor, sin pisar otras tools.
+  GitHub Copilot CLI, Cursor, Kiro, Windsurf, Qwen Code, Factory Droid, JetBrains Junie, Warp y Cline, sin pisar otras
+  tools. Respeta `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME`, `GEMINI_CLI_HOME`, `XDG_CONFIG_HOME` y
+  `CLINE_MCP_SETTINGS_PATH`. Para otro cliente: README § "A mano, o en un cliente que no está en la tabla".
 
 ## Tools y Prompts MCP
 

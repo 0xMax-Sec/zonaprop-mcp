@@ -8,7 +8,8 @@ import re
 import shlex
 import shutil
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from functools import partial
 from pathlib import Path
 import tomllib
 from typing import Any
@@ -20,12 +21,19 @@ DEFAULT_ENV: dict[str, str] = {"ZP_MIN_DELAY": "2", "ZP_MAX_DELAY": "4"}
 TARGETS: dict[str, str] = {
     "claude-code": "Claude Code CLI (~/.claude.json)",
     "claude-desktop": "Claude Desktop",
-    "antigravity": "Antigravity (~/.gemini/antigravity y ~/.gemini/config)",
+    "antigravity": "Antigravity (~/.gemini/config/mcp_config.json)",
     "gemini": "Gemini CLI (~/.gemini/settings.json)",
     "codex": "Codex CLI / App (~/.codex/config.toml)",
     "opencode": "OpenCode (~/.config/opencode/opencode.json)",
     "copilot": "GitHub Copilot CLI (~/.copilot/mcp-config.json)",
     "cursor": "Cursor (~/.cursor/mcp.json)",
+    "kiro": "Kiro IDE / CLI (~/.kiro/settings/mcp.json)",
+    "windsurf": "Windsurf / Devin (~/.config/devin/mcp_config.json)",
+    "qwen": "Qwen Code (~/.qwen/settings.json)",
+    "droid": "Factory Droid (~/.factory/mcp.json)",
+    "junie": "JetBrains Junie (~/.junie/mcp/mcp.json)",
+    "warp": "Warp (~/.warp/.mcp.json)",
+    "cline": "Cline CLI (~/.cline/data/settings/cline_mcp_settings.json)",
 }
 
 SKILL_NAME = "zonaprop-asesor"
@@ -71,7 +79,10 @@ _ANY_HEADER_RE = re.compile(r'^\s*\[\[?(?:[^\[\]"\']|"[^"\\]*(?:\\.[^"\\]*)*"|\'
 
 
 def _lexists(path: Path) -> bool:
-    return path.exists() or path.is_symlink()
+    try:
+        return path.exists() or path.is_symlink()
+    except OSError:  # Python 3.11/3.12 lanzan con una carpeta sin permiso o una ruta demasiado larga
+        return False
 
 
 def _find_binary(name: str) -> str:
@@ -90,9 +101,16 @@ def resolve_binaries() -> tuple[str, str]:
     return _find_binary("zonaprop-mcp"), _find_binary("zonaprop")
 
 
+_ENV_DIRS = ("CLAUDE_CONFIG_DIR", "CODEX_HOME", "COPILOT_HOME", "GEMINI_CLI_HOME", "XDG_CONFIG_HOME", "APPDATA")
+
+
 def _reject_dir_symlinks(directory: Path, root: Path) -> None:
     if root.is_symlink():
         raise ValueError(f"{root} es un symlink: no escribo ahí por seguridad.")
+    if not directory.is_relative_to(root):
+        # Ruta movida por una variable de entorno: la frontera es la carpeta que nombra la variable (o la del archivo).
+        bases = [b for var in _ENV_DIRS if (b := _override(var, False)) and directory.is_relative_to(b)]
+        root = max(bases, key=lambda b: len(b.parts), default=directory)
     cur = directory
     while cur != cur.parent:
         if cur.is_symlink():
@@ -108,64 +126,110 @@ def _reject_symlinks(dest: Path, root: Path) -> None:
     _reject_dir_symlinks(dest.parent, root)
 
 
+def _override(var: str, explicit_home: bool) -> Path | None:
+    """Ruta que el cliente real lee de una variable de entorno: sólo si es absoluta y nunca con `home` explícito."""
+    value = "" if explicit_home else os.environ.get(var, "")
+    return Path(value) if value and Path(value).is_absolute() else None
+
+
+def _xdg_config(root: Path, explicit_home: bool) -> Path:
+    return _override("XDG_CONFIG_HOME", explicit_home) or root / ".config"
+
+
+def _roaming(root: Path, explicit_home: bool) -> Path:
+    return _override("APPDATA", explicit_home) or root / "AppData" / "Roaming"
+
+
 def _claude_desktop_path(root: Path, *, explicit_home: bool = False) -> Path:
+    name = Path("Claude") / "claude_desktop_config.json"
     if sys.platform == "darwin":
-        return root / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json"
-    if sys.platform == "win32":
-        if explicit_home:
-            return root / "AppData" / "Roaming" / "Claude" / "claude_desktop_config.json"
-        appdata = os.getenv("APPDATA")
-        if appdata:
-            return Path(appdata) / "Claude" / "claude_desktop_config.json"
-        return root / "AppData" / "Roaming" / "Claude" / "claude_desktop_config.json"
-    return root / ".config" / "Claude" / "claude_desktop_config.json"
+        return root / "Library" / "Application Support" / name
+    return (_roaming(root, explicit_home) if sys.platform == "win32" else _xdg_config(root, explicit_home)) / name
 
 
-def _antigravity_candidates(root: Path) -> tuple[Path, Path]:
-    return (
-        root / ".gemini" / "antigravity" / "mcp_config.json",
-        root / ".gemini" / "config" / "mcp_config.json",
-    )
+def _windsurf_path(root: Path, explicit_home: bool) -> Path:
+    base = _roaming(root, explicit_home) if sys.platform == "win32" else _xdg_config(root, explicit_home)
+    return base / "devin" / "mcp_config.json"
 
 
-def _target_paths(target: str, root: Path, *, uninstall: bool = False, explicit_home: bool = False) -> list[Path]:
-    if target == "claude-code":
-        return [root / ".claude.json"]
-    if target == "claude-desktop":
-        return [_claude_desktop_path(root, explicit_home=explicit_home)]
-    if target == "antigravity":
-        cands = _antigravity_candidates(root)
-        present = [p for p in cands if _lexists(p) or (not uninstall and p.parent.is_dir())]
-        return present or [cands[0]]
-    if target == "gemini":
-        return [root / ".gemini" / "settings.json"]
-    if target == "codex":
-        return [root / ".codex" / "config.toml"]
-    if target == "opencode":
-        return [root / ".config" / "opencode" / "opencode.json"]
-    if target == "copilot":
-        return [root / ".copilot" / "mcp-config.json"]
-    if target == "cursor":
-        return [root / ".cursor" / "mcp.json"]
-    raise ValueError(f"target desconocido: {target!r}")
+def _opencode_path(root: Path, explicit_home: bool) -> Path:
+    folder = _xdg_config(root, explicit_home) / "opencode"
+    jsonc = folder / "opencode.jsonc"
+    if _lexists(folder / "opencode.json") or not _lexists(jsonc):
+        return folder / "opencode.json"
+    # OpenCode fusiona los dos archivos: un .jsonc con comentarios no se reescribe (se perderían), va el .json al lado.
+    return jsonc if jsonc.is_symlink() or _is_plain_json(jsonc) else folder / "opencode.json"
+
+
+def _is_plain_json(path: Path) -> bool:
+    try:
+        json.loads(path.read_text(encoding="utf-8") or "{}")
+    except (ValueError, OSError):
+        return False
+    return True
+
+
+def _with_legacy(main: Path, legacy: Path) -> list[Path]:
+    """El archivo legado sólo se toca si ya existe: nunca se crea."""
+    return [main, legacy] if _lexists(legacy) else [main]
+
+
+# Dónde vive la config de usuario de cada harness: ruta relativa al home o función (root, explicit_home) -> rutas.
+_PATHS: dict[str, str | Callable[[Path, bool], list[Path]]] = {
+    "claude-code": lambda r, x: [(_override("CLAUDE_CONFIG_DIR", x) or r) / ".claude.json"],
+    "claude-desktop": lambda r, x: [_claude_desktop_path(r, explicit_home=x)],
+    "antigravity": lambda r, x: _with_legacy(
+        r / ".gemini" / "config" / "mcp_config.json", r / ".gemini" / "antigravity" / "mcp_config.json"
+    ),
+    "gemini": lambda r, x: [(_override("GEMINI_CLI_HOME", x) or r) / ".gemini" / "settings.json"],
+    "codex": lambda r, x: [(_override("CODEX_HOME", x) or r / ".codex") / "config.toml"],
+    "opencode": lambda r, x: [_opencode_path(r, x)],
+    "copilot": lambda r, x: [(_override("COPILOT_HOME", x) or r / ".copilot") / "mcp-config.json"],
+    "cursor": ".cursor/mcp.json",
+    "kiro": ".kiro/settings/mcp.json",
+    "windsurf": lambda r, x: _with_legacy(_windsurf_path(r, x), r / ".codeium" / "windsurf" / "mcp_config.json"),
+    "qwen": ".qwen/settings.json",
+    "droid": ".factory/mcp.json",
+    "junie": ".junie/mcp/mcp.json",
+    "warp": ".warp/.mcp.json",
+    "cline": lambda r, x: [
+        _override("CLINE_MCP_SETTINGS_PATH", x) or r / ".cline" / "data" / "settings" / "cline_mcp_settings.json"
+    ],
+}
+
+# Qué carpeta delata que el harness está instalado. Si no figura acá, es la carpeta de su archivo de config.
+_MARKERS: dict[str, str | Callable[[Path, bool], list[Path]]] = {
+    "claude-code": lambda r, x: [_override("CLAUDE_CONFIG_DIR", x) or r / ".claude"],
+    "antigravity": ".gemini",
+    "kiro": ".kiro",
+    "windsurf": lambda r, x: [_windsurf_path(r, x).parent, r / ".codeium" / "windsurf"],
+    "junie": ".junie",
+    "cline": ".cline",
+}
+
+
+def _resolve(spec: str | Callable[[Path, bool], list[Path]], root: Path, explicit_home: bool) -> list[Path]:
+    return [root / spec] if isinstance(spec, str) else spec(root, explicit_home)
+
+
+def _target_paths(target: str, root: Path, explicit_home: bool = False) -> list[Path]:
+    if target not in _PATHS:
+        raise ValueError(f"target desconocido: {target!r}")
+    return _resolve(_PATHS[target], root, explicit_home)
 
 
 def detect_targets(home: Path | os.PathLike[str] | str | None = None) -> list[str]:
     """Detecta los harnesses instalados en `home` según sus archivos o carpetas de configuración."""
     root = Path(home) if home is not None else Path.home()
-    dp = _claude_desktop_path(root, explicit_home=home is not None)
-    ag_cands = _antigravity_candidates(root)
-    checks = {
-        "claude-code": _lexists(root / ".claude.json") or _lexists(root / ".claude"),
-        "claude-desktop": _lexists(dp) or _lexists(dp.parent),
-        "antigravity": any(_lexists(p) or _lexists(p.parent) for p in ag_cands) or _lexists(root / ".gemini"),
-        "gemini": _lexists(root / ".gemini" / "settings.json") or _lexists(root / ".gemini"),
-        "codex": _lexists(root / ".codex" / "config.toml") or _lexists(root / ".codex"),
-        "opencode": _lexists(root / ".config" / "opencode" / "opencode.json") or _lexists(root / ".config" / "opencode"),
-        "copilot": _lexists(root / ".copilot" / "mcp-config.json") or _lexists(root / ".copilot"),
-        "cursor": _lexists(root / ".cursor" / "mcp.json") or _lexists(root / ".cursor"),
-    }
-    return [name for name in TARGETS if checks[name]]
+    explicit_home = home is not None
+    found = []
+    for name in TARGETS:
+        paths = _target_paths(name, root, explicit_home)
+        marker = _MARKERS.get(name)
+        markers = _resolve(marker, root, explicit_home) if marker else [paths[0].parent]
+        if any(_lexists(p) for p in [*paths, *markers]):
+            found.append(name)
+    return found
 
 
 def _resolve_target_names(targets: Sequence[str] | None, detected: list[str]) -> list[str]:
@@ -180,9 +244,11 @@ def _resolve_target_names(targets: Sequence[str] | None, detected: list[str]) ->
     return list(dict.fromkeys(items))
 
 
-def _json_entry(target: str, mcp_bin: str, env: dict[str, str]) -> tuple[str, dict[str, Any]]:
+def _json_entry(target: str, mcp_bin: str, env: dict[str, str], *, v2: bool = False) -> tuple[str, dict[str, Any]]:
     if target == "opencode":
-        return "mcp", {"type": "local", "command": [mcp_bin], "enabled": True, "environment": dict(env)}
+        # V2 reemplaza `enabled` por su inverso `disabled`; V1 sigue aceptándose en V2.
+        flag = {"disabled": False} if v2 else {"enabled": True}
+        return "mcp", {"type": "local", "command": [mcp_bin], **flag, "environment": dict(env)}
     if target == "claude-code":
         return "mcpServers", {"type": "stdio", "command": mcp_bin, "args": [], "env": dict(env)}
     if target == "copilot":
@@ -205,6 +271,13 @@ def _load_json_object(path: Path) -> tuple[str | None, dict[str, Any]]:
     return raw, data
 
 
+def _dump_json(path: Path, data: dict[str, Any]) -> str:
+    try:  # `1e999` se lee como infinito y se escribiría `Infinity`, que ningún cliente acepta
+        return json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+    except ValueError as e:
+        raise ValueError(f"{path}: {e}") from e
+
+
 def _str_dict(value: Any) -> dict[str, str]:
     return {str(k): str(v) for k, v in value.items()} if isinstance(value, dict) else {}
 
@@ -216,34 +289,48 @@ def _write_text_atomic(path: Path, content: str, *, backup: bool, dry_run: bool)
     atomic_write(path, lambda tmp: Path(tmp).write_text(content, encoding="utf-8"), backup=backup)
 
 
+def _opencode_v2(data: dict[str, Any]) -> bool:
+    """V2 agrupa los servidores en `mcp.servers`: todos sus valores son objetos. Un servidor V1 llamado `servers` no."""
+    servers = data["mcp"].get("servers") if isinstance(data.get("mcp"), dict) else None
+    return isinstance(servers, dict) and all(isinstance(v, dict) for v in servers.values())
+
+
 def _apply_json_target(
     path: Path, root: Path, target: str, mcp_bin: str, env: dict[str, str], *, uninstall: bool, dry_run: bool
 ) -> str:
     _reject_symlinks(path, root)
     raw_before, data = _load_json_object(path)
-    section_key, entry = _json_entry(target, mcp_bin, env)
-    old = (data.get(section_key) or {}).get("zonaprop") if isinstance(data.get(section_key), dict) else None
-    if isinstance(old, dict) and not uninstall:
+    v2 = target == "opencode" and _opencode_v2(data)
+    section_key, entry = _json_entry(target, mcp_bin, env, v2=v2)
+    top = data.get(section_key)
+    servers = top["servers"] if v2 else top  # dónde vive `zonaprop`
+    old = servers.get("zonaprop") if isinstance(servers, dict) else None
+    stale = top.get("zonaprop") if v2 else None  # `mcp.zonaprop` de una instalación anterior, en formato V1
+    if uninstall:
+        holders = [d for d in (servers, top if v2 else None) if isinstance(d, dict) and "zonaprop" in d]
+        if not holders:
+            return "unchanged"
+        for holder in holders:
+            del holder["zonaprop"]
+        _write_text_atomic(path, _dump_json(path, data), backup=True, dry_run=dry_run)
+        return "removed"
+    prev = old if isinstance(old, dict) else None
+    if prev is None and isinstance(stale, dict):
+        prev = {"environment": stale.get("environment")}  # V1 -> V2: sólo se conserva lo que el usuario agregó al entorno
+    if prev is not None:
         env_key = "environment" if "environment" in entry else "env"
         # Reinstalar no borra lo que el usuario agregó (ZP_COOKIES, ZP_PROXY...): lo nuevo pisa sólo sus claves.
-        entry = {**old, **entry, env_key: {**_str_dict(old.get(env_key)), **entry[env_key]}}
-    if uninstall:
-        section = data.get(section_key)
-        if raw_before is None or not isinstance(section, dict) or "zonaprop" not in section:
-            return "unchanged"
-        section.pop("zonaprop", None)
-        _write_text_atomic(path, json.dumps(data, ensure_ascii=False, indent=2) + "\n", backup=True, dry_run=dry_run)
-        return "removed"
-    section = data.get(section_key)
-    if section is None:
-        section = {}
-        data[section_key] = section
-    elif not isinstance(section, dict):
+        entry = {**prev, **entry, env_key: {**_str_dict(prev.get(env_key)), **entry[env_key]}}
+    if top is None:
+        top = data[section_key] = servers = {}
+    elif not isinstance(top, dict):
         raise ValueError(f"{path}: {section_key!r} debe ser un objeto JSON")
-    if raw_before is not None and section.get("zonaprop") == entry:
+    if raw_before is not None and servers.get("zonaprop") == entry and not (v2 and "zonaprop" in top):
         return "unchanged"
-    section["zonaprop"] = entry
-    _write_text_atomic(path, json.dumps(data, ensure_ascii=False, indent=2) + "\n", backup=True, dry_run=dry_run)
+    servers["zonaprop"] = entry
+    if v2:
+        top.pop("zonaprop", None)
+    _write_text_atomic(path, _dump_json(path, data), backup=True, dry_run=dry_run)
     return "installed"
 
 
@@ -437,16 +524,19 @@ def _sync_cli_links(
     }
 
 
-def _sync_skills(root: Path, *, uninstall: bool, dry_run: bool) -> list[dict[str, str]]:
+def _sync_skills(
+    root: Path, *, uninstall: bool, dry_run: bool, explicit_home: bool = False, antigravity: bool = False
+) -> list[dict[str, str]]:
     skill_roots = [root / ".agents" / "skills"]
-    if _lexists(root / ".claude"):
-        skill_roots.append(root / ".claude" / "skills")
-    if _lexists(root / ".gemini" / "config"):
+    claude_dir = _override("CLAUDE_CONFIG_DIR", explicit_home) or root / ".claude"
+    if _lexists(claude_dir):
+        skill_roots.append(claude_dir / "skills")
+    if antigravity or _lexists(root / ".gemini" / "config"):  # el target crea la carpeta: el dry-run tiene que anticiparlo
         skill_roots.append(root / ".gemini" / "config" / "skills")
     results: list[dict[str, str]] = []
     for base in skill_roots:
         dest = base / SKILL_NAME / "SKILL.md"
-        _reject_symlinks(dest, root)
+        _reject_symlinks(dest, root if base.is_relative_to(root) else base.parent)
         if uninstall:
             if not dest.is_file():
                 results.append({"path": str(dest), "status": "unchanged"})
@@ -493,18 +583,24 @@ def install_all(
     selected = _resolve_target_names(targets, detected)
 
     target_results: dict[str, dict[str, Any]] = {}
-    failed: ValueError | None = None  # un target que falla no frena al resto: su error se lanza al final
-    for name in selected:
-        paths = _target_paths(name, root, uninstall=uninstall, explicit_home=explicit_home)
+    errors: list[ValueError] = []  # un paso que falla no frena al resto: el primer error se lanza al final
+
+    def attempt(label: str, step: Callable[[], Any], empty: Any) -> Any:
         try:
-            statuses = [
-                _apply_codex_target(p, root, resolved_mcp, resolved_env, uninstall=uninstall, dry_run=dry_run)
-                if name == "codex"
-                else _apply_json_target(p, root, name, resolved_mcp, resolved_env, uninstall=uninstall, dry_run=dry_run)
-                for p in paths
-            ]
+            return step()
         except ValueError as e:
-            failed = failed or e
+            errors.append(e)
+        except OSError as e:  # sin permiso, la config es una carpeta, disco lleno...
+            errors.append(ValueError(f"{label}: {e}"))
+        return empty
+
+    for name in selected:
+        paths = _target_paths(name, root, explicit_home)
+        apply = _apply_codex_target if name == "codex" else partial(_apply_json_target, target=name)
+        statuses = attempt(name, lambda apply=apply, paths=paths: [
+            apply(p, root, mcp_bin=resolved_mcp, env=resolved_env, uninstall=uninstall, dry_run=dry_run) for p in paths
+        ], None)
+        if statuses is None:
             continue
         overall = "removed" if "removed" in statuses else ("installed" if "installed" in statuses else "unchanged")
         target_results[name] = {
@@ -514,12 +610,15 @@ def install_all(
             "status": overall,
         }
 
-    cli_links = (
-        _sync_cli_links(root, resolved_cli, resolved_mcp, uninstall=uninstall, dry_run=dry_run) if link_cli else {}
-    )
-    skills = _sync_skills(root, uninstall=uninstall, dry_run=dry_run) if install_skill else []
-    if failed:
-        raise failed
+    cli_links = attempt("cli", lambda: _sync_cli_links(
+        root, resolved_cli, resolved_mcp, uninstall=uninstall, dry_run=dry_run
+    ), {}) if link_cli else {}
+    skills = attempt("skill", lambda: _sync_skills(
+        root, uninstall=uninstall, dry_run=dry_run, explicit_home=explicit_home,
+        antigravity="antigravity" in target_results and not uninstall,
+    ), []) if install_skill else []
+    if errors:
+        raise errors[0]
 
     return {
         "action": "uninstall" if uninstall else "install",

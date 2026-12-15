@@ -61,7 +61,7 @@ y el dashboard con mapa.
 
 | En el portal | Con `zonaprop-mcp` |
 |---|---|
-| El barrio lo carga el anunciante: 1 de cada 4 avisos de "Belgrano" está fuera del barrio (26,6 % de los 252 con coordenadas exactas, sobre 264 avisos). | **`--area "belgrano+300m"`**: el polígono oficial de CABA más el margen que elijas, o un radio alrededor de un punto. |
+| El barrio lo carga el anunciante: 1 de cada 4 avisos de "Belgrano" está fuera del barrio (28,6 % de los 252 con coordenadas exactas, sobre 264 avisos). | **`--area "belgrano+300m"`**: el polígono oficial de CABA más el margen que elijas, o un radio alrededor de un punto. |
 | Filtros de casilla que pierden lo que el aviso sólo dice en el texto. | **14 atributos leídos del texto**, con negaciones ("no se aceptan mascotas") y la frase citada. ≥ 95 % de acierto sobre 264 avisos etiquetados a mano. |
 | Tope de precio sin expensas, monedas mezcladas y "Reservado" a $1. | **Presupuesto total con expensas.** Lo absurdo se descarta y lo dudoso se **marca**: expensas mal cargadas, precio a consultar, ubicación inválida, posible duplicado. |
 | Ajuste, depósito y garantías enterrados en la descripción. | **Condiciones del alquiler** extraídas con su evidencia, **cuánto necesitás para entrar** y la **distancia a tu trabajo o facultad** (`--near`). |
@@ -95,27 +95,121 @@ Cuánto se puede confiar en cada dato extraído del texto, con sus límites:
 
 ## Instalación en detalle
 
-Necesitás **Python 3.11+**. `pipx install` (o `uv tool install`) deja los comandos `zonaprop` y `zonaprop-mcp`;
-`zonaprop install` los conecta con tus asistentes.
+Son dos pasos: instalar los comandos `zonaprop` y `zonaprop-mcp`, y conectarlos con tus asistentes. Necesitás
+**Python 3.11+**; funciona en Linux, macOS y Windows.
 
-### Qué toca `zonaprop install`
+### 1. Instalar los comandos
 
-Enlaza `zonaprop` y `zonaprop-mcp` en `~/.local/bin`, instala la skill `/zonaprop-asesor` y registra el servidor MCP
-con rutas absolutas, sin pisar tus otras tools, en todos los clientes que encuentra:
+| Método | Comando |
+|---|---|
+| **pipx** (recomendado) | `pipx install git+https://github.com/0xMax-Sec/zonaprop-mcp` |
+| **uv** | `uv tool install git+https://github.com/0xMax-Sec/zonaprop-mcp` |
+| **pip**, en un entorno propio | `python -m venv ~/.venvs/zonaprop && ~/.venvs/zonaprop/bin/pip install git+https://github.com/0xMax-Sec/zonaprop-mcp` |
+| **Wheel publicado**, con procedencia verificable | Ver abajo |
+| **Sin instalar** (uvx) | `uvx --from git+https://github.com/0xMax-Sec/zonaprop-mcp zonaprop probe` |
+| **Desde el código** | [Para desarrollar](#para-desarrollar) |
 
-| Cliente | Transporte | Qué configura |
-|---|---|---|
-| Claude Code | `stdio` | `~/.claude.json` + skill `~/.claude/skills/zonaprop-asesor` |
-| Claude Desktop | `stdio` | `claude_desktop_config.json` (Linux / macOS / Windows) |
-| Antigravity (IDE y CLI) | `stdio` | `~/.gemini/antigravity/mcp_config.json` + `~/.gemini/config/skills/` |
-| Gemini CLI | `stdio` | `~/.gemini/settings.json` |
-| Codex CLI | `stdio` | `~/.codex/config.toml` + `~/.agents/skills/` |
-| OpenCode | `stdio` | `~/.config/opencode/opencode.json` |
-| GitHub Copilot CLI | `stdio` | `~/.copilot/mcp-config.json` |
-| Cursor | `stdio` | `~/.cursor/mcp.json` |
+- Con **pip en un entorno propio** los comandos quedan en `~/.venvs/zonaprop/bin/` (en Windows,
+  `Scripts\`): corré `~/.venvs/zonaprop/bin/zonaprop install` y los enlaza en `~/.local/bin`.
+- **Wheel publicado:** cada release trae el paquete firmado por el workflow que lo construyó.
+  ```bash
+  gh release download -R 0xMax-Sec/zonaprop-mcp -p '*.whl'
+  gh attestation verify zonaprop_mcp-*.whl -R 0xMax-Sec/zonaprop-mcp
+  pipx install ./zonaprop_mcp-*.whl
+  ```
+- **Actualizar:** `pipx upgrade zonaprop-mcp` o `uv tool upgrade zonaprop-mcp`. No hace falta volver a registrar nada.
+- **Desinstalar:** primero `zonaprop install --uninstall` (saca la entrada de cada asistente) y después
+  `pipx uninstall zonaprop-mcp` o `uv tool uninstall zonaprop-mcp`.
 
-- Para ver qué tocaría en tu máquina sin escribir nada: `zonaprop install --dry-run`.
-- Para deshacerlo: `zonaprop install --uninstall`.
+Para comprobar la instalación: `zonaprop --help` muestra los subcomandos y `zonaprop probe` dice si Zonaprop responde
+desde tu red.
+
+### 2. Conectarlo con tus asistentes: `zonaprop install`
+
+Registra el servidor MCP con rutas absolutas, sin pisar tus otras tools, en todos los clientes que encuentra instalados.
+Además enlaza `zonaprop` y `zonaprop-mcp` en `~/.local/bin` (en Windows no hace falta: pipx y uv ya los dejan en el
+`PATH`) e instala la skill `/zonaprop-asesor`.
+
+| Cliente | `--target` | Archivo que edita | Cómo comprobarlo |
+|---|---|---|---|
+| Claude Code ✔ | `claude-code` | `~/.claude.json` + skill en `~/.claude/skills/` | `claude mcp list` o `/mcp` |
+| Claude Desktop | `claude-desktop` | `claude_desktop_config.json` (Linux, macOS y Windows) | Ajustes → Desarrollador |
+| Antigravity (IDE y CLI) | `antigravity` | `~/.gemini/config/mcp_config.json` + skill en `~/.gemini/config/skills/` | `/mcp` |
+| Gemini CLI ✔ | `gemini` | `~/.gemini/settings.json` | `gemini mcp list` o `/mcp` |
+| Codex CLI ✔ | `codex` | `~/.codex/config.toml` + skill en `~/.agents/skills/` | `codex mcp list` o `/mcp` |
+| OpenCode | `opencode` | `~/.config/opencode/opencode.json` | `opencode mcp list` |
+| GitHub Copilot CLI | `copilot` | `~/.copilot/mcp-config.json` | `/mcp` |
+| Cursor ✔ | `cursor` | `~/.cursor/mcp.json` | `cursor-agent mcp list` o Ajustes → MCP |
+| Kiro (IDE y CLI) | `kiro` | `~/.kiro/settings/mcp.json` | `kiro-cli mcp list` o `/mcp` |
+| Windsurf / Devin | `windsurf` | `~/.config/devin/mcp_config.json` | Panel de MCP de Cascade |
+| Qwen Code | `qwen` | `~/.qwen/settings.json` | `/mcp` |
+| Factory Droid | `droid` | `~/.factory/mcp.json` | `droid mcp list` o `/mcp` |
+| JetBrains Junie | `junie` | `~/.junie/mcp/mcp.json` | `/mcp` |
+| Warp | `warp` | `~/.warp/.mcp.json` | Ajustes → Agentes → Servidores MCP |
+| Cline CLI | `cline` | `~/.cline/data/settings/cline_mcp_settings.json` | Panel de servidores MCP |
+
+✔ = comprobado con el cliente real: después de `zonaprop install`, su propio comando lista el servidor. El resto
+sigue la documentación oficial de cada cliente, y un test fija ruta y formato de los quince.
+
+```bash
+zonaprop install --dry-run           # qué tocaría en tu máquina, sin escribir nada
+zonaprop install --target cursor     # sólo uno (repetible; `all` los registra todos aunque no estén instalados)
+zonaprop install --uninstall         # lo saca de todos
+zonaprop install --no-links --no-skill --json   # sin enlaces ni skill, y con el detalle en JSON
+```
+
+- Cada archivo se escribe de forma atómica y deja un `.bak` con el contenido anterior. Volver a correrlo no cambia nada.
+- Respeta las variables con las que cada cliente mueve su configuración: `CLAUDE_CONFIG_DIR`, `CODEX_HOME`,
+  `COPILOT_HOME`, `GEMINI_CLI_HOME`, `XDG_CONFIG_HOME` y `CLINE_MCP_SETTINGS_PATH`. Desinstalá con las mismas variables
+  con las que instalaste: busca la entrada donde apuntan en ese momento.
+- En OpenCode, un `opencode.jsonc` con comentarios no se reescribe: la entrada va en un `opencode.json` al lado, que
+  OpenCode fusiona con el otro.
+- No escribe a través de symlinks. Si la config de un cliente es un enlace, está rota o no se puede escribir, sigue
+  con los demás y avisa al final.
+- Después de instalar, reiniciá el cliente para que levante el servidor.
+
+<details>
+<summary><b>A mano, o en un cliente que no está en la tabla</b></summary>
+
+Cualquier cliente MCP con transporte `stdio` sirve. La entrada es siempre la misma: el comando `zonaprop-mcp`, sin
+argumentos. Si el cliente no hereda tu `PATH`, poné la ruta completa (`command -v zonaprop-mcp`).
+
+```json
+{
+  "mcpServers": {
+    "zonaprop": {
+      "command": "zonaprop-mcp",
+      "args": [],
+      "env": { "ZP_MIN_DELAY": "2", "ZP_MAX_DELAY": "4" }
+    }
+  }
+}
+```
+
+Con el comando propio de cada cliente:
+
+```bash
+claude mcp add --scope user zonaprop -- zonaprop-mcp
+codex mcp add zonaprop -- zonaprop-mcp
+gemini mcp add -s user zonaprop zonaprop-mcp
+code --add-mcp '{"name":"zonaprop","command":"zonaprop-mcp"}'   # VS Code
+```
+
+Sin instalar nada, con uvx como comando:
+
+```json
+{ "command": "uvx", "args": ["--from", "git+https://github.com/0xMax-Sec/zonaprop-mcp", "zonaprop-mcp"] }
+```
+
+| Cliente | Dónde va |
+|---|---|
+| VS Code | `code --add-mcp` o el comando *MCP: Add Server* |
+| Zed | `settings.json`, bajo `"context_servers"` en vez de `"mcpServers"` |
+| Amp | `amp mcp add zonaprop -- zonaprop-mcp` |
+| Goose | `goose configure` → *Add Extension* → *Command-line Extension* |
+| LM Studio, JetBrains AI Assistant, Continue | Aceptan el JSON de arriba tal cual |
+
+</details>
 
 ### Clientes remotos (ChatGPT web)
 

@@ -16,6 +16,7 @@ dependencies = [
     "mcp>=1.2,<3",
     "openpyxl>=3.1,<4",   # Excel de seguimiento (zonaprop/tracker.py)
     "defusedxml>=0.7,<1", # openpyxl lo usa si está: XML del Excel previo sin entity bombs
+    "uvicorn>=0.23,<1",   # `zonaprop mcp --http/--sse` lo importa directo: no depender de que mcp lo traiga
 ]
 
 [project.optional-dependencies]

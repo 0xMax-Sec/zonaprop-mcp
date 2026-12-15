@@ -81,6 +81,8 @@ def test_auto_detection_on_empty_and_populated_home(tmp_path: Path) -> None:
     (home / ".copilot").mkdir()
     (home / ".config" / "Claude").mkdir(parents=True)
     (home / ".cursor").mkdir()
+    for folder in (".kiro", ".config/devin", ".qwen", ".factory", ".junie", ".warp", ".cline"):
+        (home / folder).mkdir(parents=True)
 
     detected = installer.detect_targets(home)
     assert set(detected) == set(installer.TARGETS)
@@ -248,11 +250,13 @@ def test_platform_paths_antigravity_creation_windows_toml_escape_and_dry_run(
     )
     assert dry["dry_run"] is True
     mac_desktop = mac_home / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json"
-    assert not mac_desktop.exists() and not (mac_home / ".gemini" / "antigravity" / "mcp_config.json").exists()
+    ag_config = mac_home / ".gemini" / "config" / "mcp_config.json"
+    assert not mac_desktop.exists() and not ag_config.exists()
 
     installer.install_all(home=mac_home, targets=["claude-desktop", "antigravity"], mcp_bin=str(mcp), cli_bin=str(cli))
     assert mac_desktop.is_file()
-    assert (mac_home / ".gemini" / "antigravity" / "mcp_config.json").is_file()
+    assert ag_config.is_file()
+    assert not (mac_home / ".gemini" / "antigravity").exists()  # el legado no se crea
     assert not (mac_home / ".claude" / "skills" / "zonaprop-asesor" / "SKILL.md").exists()
 
     # Windows Claude Desktop + escapado de barras invertidas en TOML de Codex
