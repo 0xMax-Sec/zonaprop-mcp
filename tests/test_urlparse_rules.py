@@ -92,6 +92,22 @@ def test_mas_de_ambientes_means_more_than_n():
     assert p.location_slug is None
 
 
+def test_mas_de_un_ambiente_in_singular_is_the_same_rule():
+    p = _p("departamentos-alquiler-palermo-mas-de-1-ambiente")
+    assert (p.filters["ambientesminimo"], p.location_slug) == (2, "palermo") and "ambientesmaximo" not in p.filters
+
+
+@pytest.mark.parametrize("slug", [
+    "departamentos-alquiler-palermo-mas-de-2-habitaciones",
+    "departamentos-alquiler-palermo-desde-2-hasta-3-ambientes",
+    "departamentos-alquiler-hasta-2-ambientes",
+])
+def test_an_unknown_range_is_an_error_and_never_a_location_to_look_up(slug):
+    """Si quedara como ubicación («palermo-mas-de»), el servicio leería 8 páginas del sitio buscándola."""
+    with pytest.raises(ValueError, match="rango no reconocido"):
+        _p(slug)
+
+
 def test_rooms_and_price_combine():
     p = _p("departamentos-alquiler-belgrano-2-ambientes-menos-900000-pesos")
     assert p.filters == {

@@ -163,7 +163,7 @@ zonaprop install --no-links --no-skill --json   # sin enlaces ni skill, y con el
   `COPILOT_HOME`, `GEMINI_CLI_HOME`, `XDG_CONFIG_HOME` y `CLINE_MCP_SETTINGS_PATH`. Desinstalá con las mismas variables
   con las que instalaste: busca la entrada donde apuntan en ese momento.
 - En OpenCode, un `opencode.jsonc` con comentarios no se reescribe: la entrada va en un `opencode.json` al lado, que
-  OpenCode fusiona con el otro.
+  OpenCode fusiona con el otro. Si ese `.jsonc` ya declara `zonaprop`, avisa para que lo cambies a mano.
 - No escribe a través de symlinks. Si la config de un cliente es un enlace, está rota o no se puede escribir, sigue
   con los demás y avisa al final.
 - Después de instalar, reiniciá el cliente para que levante el servidor.

@@ -330,6 +330,29 @@ corrección tiene un test en `tests/test_installer_harnesses.py`.
 | H8 | info | Un número fuera de rango (`1e999`) se reescribía como `Infinity`, JSON inválido | Error con el nombre del archivo, sin tocarlo |
 | H9 | info | `APPDATA` relativo se resolvía contra el directorio actual | Se ignora, igual que las otras variables |
 
+Segunda pasada del mismo revisor sobre las correcciones: H1 a H6, H8 y H9 ya no se reproducen, y revirtiendo cada
+corrección a mano algún test falla. Encontró cuatro puntos menores, también corregidos con test:
+
+| # | Sev. | Hallazgo | Corrección |
+|---|---|---|---|
+| N1 | baja | Un `opencode.jsonc` que es un FIFO colgaba cualquier instalación, pidiera el cliente que pidiera (lo introdujo la corrección de H2) | Sólo se leen archivos regulares |
+| N2 | baja | Instalar en un `.jsonc` plano, agregarle después un comentario y desinstalar devolvía "sin cambios" y dejaba la entrada (ídem) | Si el `.jsonc` comentado declara `zonaprop`, se avisa que hay que cambiarlo a mano, al instalar y al desinstalar |
+| N3 | info | Un JSON con 200.000 niveles de anidamiento terminaba en `RecursionError` y frenaba a los clientes siguientes | Error de ese cliente, con el nombre del archivo |
+| N4 | info | Con una variable que es symlink y otra más profunda que contiene la ruta, el control de symlinks miraba sólo la más profunda | Ninguna de las carpetas de variables que contienen la ruta puede ser un enlace |
+
+Un segundo revisor, también de sólo lectura, sobre los cambios de lógica (CLI, geo, Excel, URL, scripts) y el
+workflow de instalación. Confirmó que las cinco correcciones son correctas y que sus tests fallan sin ellas, y encontró:
+
+| # | Sev. | Hallazgo | Corrección |
+|---|---|---|---|
+| L1 | alta (sólo Windows) | `--json > archivo` salía en cp1252: el JSON dejaba de ser UTF-8 y el workflow de instalación habría fallado en sus tres jobs de Windows. Emulado en Linux, no corrido en Windows | La CLI escribe siempre en UTF-8; test con la codificación forzada |
+| L2 | media | Con precio y expensas en dólares, el dashboard no sumaba las expensas en "Para entrar" (el Excel sí) y las rotulaba en pesos | Misma regla que el Excel; caso nuevo en el test que compara las dos cuentas en el navegador |
+| L3 | media-baja | `mas-de-2-habitaciones`, `desde-2-hasta-3-ambientes` o `hasta-2-ambientes` dejaban `mas-de`/`desde`/`hasta` como nombre de ubicación: 8 páginas contra el sitio buscándola | Error claro antes de salir a la red (no se inventa qué significa cada rango); `mas-de-1-ambiente` en singular se acepta |
+| L4 | baja | El test de coordenadas negativas pasaba sin el arreglo en Python 3.14+ | Mira lo que recibe argparse, en cualquier versión |
+| L5 | baja | El arreglo no cubría el flag abreviado (`--nea`) | Cubre los prefijos que argparse acepta |
+| L6 | baja | El aviso de área fuera de CABA no miraba el tamaño del margen: `villa urquiza+300m` no avisaba (ya pasaba antes) | Avisa si el barrio toca el borde o si un punto a la distancia del margen queda a más de 100 m de todo barrio (los diques de Puerto Madero no cuentan) |
+| L7 | baja | El formato en dólares de las expensas se perdía al regenerar el Excel cuando la fila no tenía fórmula de total | El formato sigue la moneda de las expensas y se relee de la celda |
+
 Defectos que destaparon los tests nuevos, corregidos en la causa con su test: `mas-de-N-ambientes` leído como N exacto;
 `--near`/`--area` con coordenadas negativas en Python 3.11 a 3.13; `villa real+300m` sin aviso de área fuera de CABA;
 total del Excel sin las expensas cuando precio y expensas están en dólares; celdas CSV con tabulación o retorno de
@@ -346,6 +369,11 @@ publicado, que era 28,6 %.
 - Los tests por mutación no cubren `attributes.py`, `conditions.py`, `dashboard.py` ni `mcp_server.py` (se cortó la
   ronda); `cli.py` y `tracker.py` quedaron sin la segunda pasada de medición.
 - Correr mutaciones sobre `outputs.py` ejecuta el abridor real del sistema: hay que neutralizarlo antes.
+
+- El aviso de área fuera de CABA es por muestreo (12 direcciones por vértice): con márgenes de varios kilómetros puede
+  no avisar en un barrio que apenas llega al borde.
+- `scripts/build_examples.py` no quita teléfonos ni alturas de los títulos: hoy la entrada es el fixture ya anonimizado.
+- Qué rangos emite de verdad el sitio en sus URLs (`mas-de-N`, `desde-N-hasta-M`) no se verificó contra zonaprop.com.ar.
 
 **No revisado:** los 7 clientes nuevos y OpenCode con el cliente real (sólo contra su documentación y, en OpenCode,
 el binario instalado); Copilot CLI; Windows y macOS reales (`install.yml` todavía no corrió en GitHub); concurrencia

@@ -978,10 +978,13 @@ def test_no_pin_or_poi_jargon_in_visible_text(tmp_path, browser, items):
 
 # -- Fase 3: "Para entrar (estimado)" ----------------------------------------------------------------------------------
 def _entry_cases(base):
+    usd_usd = _clone(base, 8, price=1000, currency="USD", expenses=50)
+    usd_usd["expenses"]["currency"] = "USD"
     return {
         "ars_con_exp": _clone(base, 1, price=1_000_000, expenses=120_000),
         "ars_sin_exp": _clone(base, 2, price=1_001_001),
         "usd_exp_ars": _clone(base, 3, price=1000, currency="USD", expenses=50_000),
+        "usd_exp_usd": usd_usd,
         "venta": _clone(base, 4, price=90_000, currency="USD", operation="sale"),
         "precio_malo": _clone(base, 5, price=1),
         "dep_aviso_2": _clone(base, 6, price=1_000_001, expenses=100_000, conditions={"deposito_meses": 2.0}),
@@ -1024,7 +1027,7 @@ def test_entry_cost_matches_python_exactly(tmp_path, browser, items, dep, fee):
     build_dashboard(list(cases.values()), str(out), "x", entry=(dep, fee))
     page, errors, _ = _open(browser, out)
     for name, it in cases.items():
-        if name == "usd_exp_ars":  # los avisos en dólares se ven con la otra moneda
+        if name.startswith("usd_exp"):  # los avisos en dólares se ven con la otra moneda
             page.select_option("#f-cur", "USD")
             _expect()(page.locator(f'li[data-id="{it["id"]}"]')).to_have_count(1)
         elif name == "precio_malo":
@@ -1037,6 +1040,9 @@ def test_entry_cost_matches_python_exactly(tmp_path, browser, items, dep, fee):
             assert text is None, name
         else:
             assert _entry_number(text) == round(want), (name, text, want)
+        if name == "usd_exp_usd":  # expensas en la moneda del precio: se suman y se muestran en dólares, como en el Excel
+            assert "(sin contar expensas)" not in text
+            assert "+ exp. US$ 50" in page.locator(f'li[data-id="{it["id"]}"]').inner_text()
     assert "según el aviso" in page.locator(f'li[data-id="{cases["dep_aviso_2"]["id"]}"] .entry-line').get_attribute("title")
     assert "2 meses de depósito según el aviso" in page.locator(
         f'li[data-id="{cases["dep_aviso_2"]["id"]}"] .entry-line').get_attribute("title")
@@ -1045,6 +1051,7 @@ def test_entry_cost_matches_python_exactly(tmp_path, browser, items, dep, fee):
     assert "según el aviso" not in page.locator(
         f'li[data-id="{cases["ars_con_exp"]["id"]}"] .entry-line').get_attribute("title")
     assert "(sin contar expensas)" not in _entry_text(page, cases["ars_con_exp"])
+
     assert "(sin contar expensas)" in _entry_text(page, cases["ars_sin_exp"])
     page.select_option("#f-cur", "USD")
     _expect()(page.locator(f'li[data-id="{cases["usd_exp_ars"]["id"]}"]')).to_have_count(1)

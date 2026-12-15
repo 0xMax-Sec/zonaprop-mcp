@@ -38,6 +38,7 @@ MAX_RADIUS_M = 5000.0
 MAX_CENTER_KM = 40.0        # un círculo a más de esto del centro de CABA es casi seguro lat/lon invertidos
 TOUCH_M = 20.0              # dos barrios a menos de esto se consideran vecinos (bordes del GeoJSON a ~1 m)
 EDGE_M = 60.0               # vértice sin otro barrio a esta distancia = borde de CABA (río o provincia)
+OUT_M = 100.0               # punto a más de esto de todo barrio = fuera de CABA (un dique de Puerto Madero mide ~160 m de ancho)
 _CHUNK = 24                 # aristas por bloque del índice
 EJEMPLOS = ('Ejemplos: "belgrano", "belgrano+300m", "belgrano,nunez+200m", "palermo, colegiales + 0.5km", '
             '"las canitas+200m", "-34.56,-58.45 r=1200m".')
@@ -542,10 +543,16 @@ def _leaves_caba(area: Area) -> bool:
             return True
     if area.margin_m <= 0:
         return False
+    reach = area.margin_m + OUT_M
+    ring = [(area.margin_m * math.cos(a), area.margin_m * math.sin(a)) for a in (k * math.pi / 6 for k in range(12))]
     for b in area.barrios:
-        near = [p for n, p in bar.items() if n != b and _poly_gap(p, bar[b], EDGE_M) < EDGE_M]
-        for x, y in bar[b]._vertices():  # todos: un tramo de borde puede ser un solo segmento (Villa Real)
-            if all(p._dist_xy(x, y, EDGE_M) >= EDGE_M for p in near):
+        others = [p for p in bar.values() if p is not bar[b] and _poly_gap(p, bar[b], reach) < reach]
+        for x, y in bar[b]._vertices():
+            if all(p._dist_xy(x, y, EDGE_M) >= EDGE_M for p in others):  # el barrio toca el borde de CABA
+                return True
+            # O el margen llega más allá del borde: un punto a `margen` del vértice queda lejos de todo barrio.
+            if area.margin_m > OUT_M and any(all(p._dist_xy(x + dx, y + dy, OUT_M) >= OUT_M for p in (bar[b], *others))
+                                             for dx, dy in ring):
                 return True
     return False
 

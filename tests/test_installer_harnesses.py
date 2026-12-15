@@ -673,6 +673,73 @@ def test_a_number_json_cannot_represent_is_an_error_and_not_an_invalid_file(tmp_
     assert cfg.read_text(encoding="utf-8") == '{"x": 1e999}'
 
 
+def test_opencode_jsonc_that_is_not_a_regular_file_is_never_read(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    home, folder = _opencode_dir(tmp_path)
+    os.mkfifo(folder / "opencode.jsonc")  # leerlo colgaría cualquier `zonaprop install`, pida el cliente que pida
+    monkeypatch.setattr(Path, "read_text", lambda self, **kw: pytest.fail(f"leyó {self}"))
+
+    assert "opencode" in installer.detect_targets(home)
+    assert installer._target_paths("opencode", home, True) == [folder / "opencode.json"]
+
+
+def test_opencode_empty_jsonc_is_edited_in_place_and_a_symlinked_one_is_rejected(tmp_path: Path) -> None:
+    home, folder = _opencode_dir(tmp_path)
+    jsonc = folder / "opencode.jsonc"
+    jsonc.write_text("", encoding="utf-8")
+    assert _run(home, "opencode")["targets"]["opencode"]["path"] == str(jsonc)
+
+    victim = tmp_path / "victim.jsonc"
+    victim.write_text("// ajeno\n{}\n", encoding="utf-8")
+    jsonc.unlink()
+    jsonc.symlink_to(victim)
+    with pytest.raises(ValueError, match="symlink"):
+        _run(home, "opencode")
+    assert victim.read_text(encoding="utf-8") == "// ajeno\n{}\n" and not (folder / "opencode.json").exists()
+
+
+@pytest.mark.parametrize("uninstall", [False, True], ids=["install", "uninstall"])
+def test_opencode_entry_inside_a_commented_jsonc_must_be_changed_by_hand(tmp_path: Path, uninstall: bool) -> None:
+    """Se instaló en un .jsonc plano y después el usuario le agregó un comentario: esa entrada gana sobre opencode.json."""
+    home, folder = _opencode_dir(tmp_path)
+    jsonc = folder / "opencode.jsonc"
+    jsonc.write_text("{}", encoding="utf-8")
+    _run(home, "opencode")
+    commented = "// mío\n" + jsonc.read_text(encoding="utf-8")
+    jsonc.write_text(commented, encoding="utf-8")
+
+    with pytest.raises(ValueError, match=r"opencode\.jsonc.*a mano"):
+        _run(home, "opencode", uninstall=uninstall)
+
+    assert jsonc.read_text(encoding="utf-8") == commented and not (folder / "opencode.json").exists()
+
+
+def test_a_json_nested_too_deep_is_an_error_of_that_client_only(tmp_path: Path) -> None:
+    home = _home(tmp_path)
+    cfg = home / ".cursor" / "mcp.json"
+    cfg.parent.mkdir()
+    cfg.write_text("[" * 200_000, encoding="utf-8")
+
+    with pytest.raises(ValueError, match=r"mcp\.json.*anidado"):
+        installer.install_all(home=home, targets=["cursor", "kiro"], mcp_bin=MCP, link_cli=False, install_skill=False)
+
+    assert (home / ".kiro/settings/mcp.json").is_file()
+
+
+def test_a_symlinked_variable_is_rejected_even_when_a_deeper_variable_contains_the_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (tmp_path / "xdg").symlink_to(outside)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    monkeypatch.setenv("GEMINI_CLI_HOME", str(tmp_path / "xdg" / "Claude"))
+
+    with pytest.raises(ValueError, match="symlink"):
+        _run(None, "claude-desktop")
+
+    assert list(outside.iterdir()) == []
+
+
 # ---------------------------------------------------------------------------------------------- punta a punta
 
 def _spec_mcp_servers(doc: dict[str, Any]) -> tuple[str, tuple[str, ...], dict[str, str]]:

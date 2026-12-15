@@ -5,6 +5,7 @@ import importlib
 import importlib.metadata as md
 import importlib.resources as res
 import json
+import os
 import pathlib
 import re
 import subprocess  # nosec B404  # sólo lanza `python -m zonaprop --help`, sin shell
@@ -66,6 +67,15 @@ def test_console_script_targets_import_and_are_callable():
 def test_installed_entry_points_match_pyproject():
     installed = {ep.name: ep.value for ep in md.entry_points(group="console_scripts") if ep.name.startswith("zonaprop")}
     assert installed == SCRIPTS, "reinstalá el paquete (pip install -e .): los entry points instalados están viejos"
+
+
+def test_json_output_is_utf8_even_when_the_platform_would_redirect_it_in_cp1252(tmp_path):
+    """Windows: `zonaprop ... --json > x.json` salía en cp1252 y dejaba de ser un JSON UTF-8 («Exigí», «túnel»)."""
+    r = subprocess.run(  # noqa: S603  # nosec B603  # args fijos, home temporal
+        [sys.executable, "-m", "zonaprop", "install", "--home", str(tmp_path), "--target", "cursor", "--json",
+         "--no-links", "--no-skill"],
+        capture_output=True, cwd=KIT, timeout=60, check=True, env={**os.environ, "PYTHONIOENCODING": "cp1252"})
+    assert "Exigí" in json.loads(r.stdout.decode("utf-8"))["chatgpt_http"]["auth_note"]
 
 
 def test_python_m_zonaprop_help_lists_subcommands():

@@ -317,7 +317,8 @@ class _Parser(argparse.ArgumentParser):
     def parse_known_args(self, args=None, namespace=None):  # type: ignore[override]
         glued: list[str] = []
         for arg in sys.argv[1:] if args is None else args:
-            if glued and glued[-1] in ("--near", "--area") and re.match(r"-\d", arg):
+            flag = glued[-1] if glued else ""  # vale también abreviado (`--nea`), como lo acepta argparse
+            if len(flag) > 2 and ("--near".startswith(flag) or "--area".startswith(flag)) and re.match(r"-\d", arg):
                 glued[-1] += f"={arg}"
             else:
                 glued.append(arg)
@@ -431,6 +432,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):  # Windows redirige en cp1252: `--json > x.json` no sería UTF-8
+        with contextlib.suppress(AttributeError, ValueError):
+            stream.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     a = build_parser().parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO, stream=sys.stderr,
                         format="%(levelname)s %(name)s: %(message)s")

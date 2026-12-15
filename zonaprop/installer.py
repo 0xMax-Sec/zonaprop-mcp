@@ -110,6 +110,9 @@ def _reject_dir_symlinks(directory: Path, root: Path) -> None:
     if not directory.is_relative_to(root):
         # Ruta movida por una variable de entorno: la frontera es la carpeta que nombra la variable (o la del archivo).
         bases = [b for var in _ENV_DIRS if (b := _override(var, False)) and directory.is_relative_to(b)]
+        for base in bases:  # una variable puede estar anidada dentro de otra: ninguna puede ser un enlace
+            if base.is_symlink():
+                raise ValueError(f"{base} es un symlink: no escribo ahí por seguridad.")
         root = max(bases, key=lambda b: len(b.parts), default=directory)
     cur = directory
     while cur != cur.parent:
@@ -162,11 +165,23 @@ def _opencode_path(root: Path, explicit_home: bool) -> Path:
 
 
 def _is_plain_json(path: Path) -> bool:
+    if not path.is_file():  # un FIFO se quedaría esperando para siempre
+        return False
     try:
         json.loads(path.read_text(encoding="utf-8") or "{}")
-    except (ValueError, OSError):
+    except (ValueError, OSError, RecursionError):
         return False
     return True
+
+
+def _reject_commented_jsonc_entry(path: Path) -> None:
+    """OpenCode fusiona `opencode.jsonc` encima de `opencode.json`: si el .jsonc con comentarios ya declara zonaprop,
+    esa entrada es la que vale y sólo se puede cambiar a mano."""
+    jsonc = path.with_suffix(".jsonc")
+    if path.suffix == ".json" and not _is_plain_json(jsonc) and jsonc.is_file() \
+            and '"zonaprop"' in jsonc.read_text(encoding="utf-8"):
+        raise ValueError(f"{jsonc}: declara zonaprop y tiene comentarios, que el instalador no reescribe: "
+                         "cambiá o quitá esa entrada a mano")
 
 
 def _with_legacy(main: Path, legacy: Path) -> list[Path]:
@@ -264,6 +279,8 @@ def _load_json_object(path: Path) -> tuple[str | None, dict[str, Any]]:
         return raw, {}
     try:
         data = json.loads(raw)
+    except RecursionError as e:
+        raise ValueError(f"{path}: JSON demasiado anidado") from e
     except json.JSONDecodeError as e:
         raise ValueError(f"{path}: JSON inválido ({e.msg} en línea {e.lineno})") from e
     if not isinstance(data, dict):
@@ -299,6 +316,8 @@ def _apply_json_target(
     path: Path, root: Path, target: str, mcp_bin: str, env: dict[str, str], *, uninstall: bool, dry_run: bool
 ) -> str:
     _reject_symlinks(path, root)
+    if target == "opencode":
+        _reject_commented_jsonc_entry(path)
     raw_before, data = _load_json_object(path)
     v2 = target == "opencode" and _opencode_v2(data)
     section_key, entry = _json_entry(target, mcp_bin, env, v2=v2)

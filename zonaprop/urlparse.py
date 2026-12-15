@@ -137,7 +137,7 @@ def parse_url(url: str) -> ParsedUrl:
 
     patterns = [
         # «mas-de-N» va antes que «N-ambientes»: si no, la regla general se queda con el número y deja «mas-de» como ubicación
-        (r"(?:^|-)mas-de-(\d+)-ambientes(?=-|$)", lambda m: {"ambientesminimo": int(m[1]) + 1}),
+        (r"(?:^|-)mas-de-(\d+)-ambientes?(?=-|$)", lambda m: {"ambientesminimo": int(m[1]) + 1}),
         (r"(?:^|-)(\d+)-ambientes?(?=-|$)", lambda m: {"ambientesminimo": int(m[1]), "ambientesmaximo": int(m[1])}),
         (r"(?:^|-)(\d+)-habitacion(?:es)?(?=-|$)", lambda m: {"habitacionesminimo": int(m[1]), "habitacionesmaximo": int(m[1])}),
         (r"(?:^|-)menos-(\d+)-(pesos|dolar(?:es)?)(?=-|$)",
@@ -154,6 +154,9 @@ def parse_url(url: str) -> ParsedUrl:
             rest = (rest[: m.start()] + "-" + rest[m.end():]).strip("-")
             rest = re.sub(r"-{2,}", "-", rest)
 
+    if re.search(r"(?:^|-)(?:mas-de|desde|hasta)(?:-|$)", rest):
+        # Un rango que no conocemos no puede quedar como nombre de ubicación: saldría a buscarla al sitio.
+        raise ValueError(f"Filtro de rango no reconocido en la URL ({rest!r}): pasalo con flags, p. ej. --rooms-min/--rooms-max")
     if rest:
         out.location_slug = rest
     return out

@@ -12,14 +12,19 @@
   symlinks cubre también las carpetas que vienen de variables de entorno.
 - **`--near` y `--area` con coordenadas**: `--near "-34.5627,-58.4563"` fallaba con "expected one argument" en
   Python 3.11 a 3.13.
-- **URL `mas-de-N-ambientes`**: se leía como exactamente N ambientes; ahora es N+1 o más.
-- **Aviso de área fuera de CABA**: `villa real+300m` no avisaba (toca la Gral. Paz con un solo tramo del borde).
-- **Excel**: con precio y expensas en dólares, "Total con expensas" sumaba sólo el precio.
+- **Windows**: `--json > archivo.json` sale en UTF-8 (antes, en la codificación de la consola).
+- **URL `mas-de-N-ambientes`**: se leía como exactamente N ambientes; ahora es N+1 o más. Un rango que la herramienta
+  no conoce (`desde-2-hasta-3-ambientes`, `mas-de-2-habitaciones`) da un error claro en vez de salir a buscar una
+  ubicación que no existe.
+- **Aviso de área fuera de CABA**: tiene en cuenta el tamaño del margen (`villa urquiza+300m` ahora avisa) y ve los
+  barrios que tocan el borde con un solo tramo (`villa real+300m`).
+- **Expensas en dólares**: con precio y expensas en dólares, el Excel sumaba sólo el precio en "Total con expensas"
+  y el dashboard no las contaba en "Para entrar". Ahora los dos las suman y las muestran en dólares.
 - `scripts/query.py` neutraliza también celdas CSV que empiezan con tabulación o retorno de carro; `uvicorn` queda
   declarado como dependencia (lo usa `zonaprop mcp --http`).
 - Corregido un número publicado: 72 de 252 avisos de "Belgrano" con coordenadas exactas están fuera del barrio
   (28,6 %), no 67 (26,6 %).
-- Tests offline: de 869 a 2.532, con un test por cada número publicado, el contrato de los 15 clientes, lo que hace que el
+- Tests offline: de 869 a 2.545, con un test por cada número publicado, el contrato de los 15 clientes, lo que hace que el
   paquete instalado funcione y la instalación en Linux, macOS y Windows (`.github/workflows/install.yml`).
 
 ## 1.0.0 · 2026-12-09

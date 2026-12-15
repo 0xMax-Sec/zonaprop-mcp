@@ -602,7 +602,7 @@ def test_scope_with_no_barrio_warns_that_only_caba_is_covered():
 
 @pytest.mark.parametrize("spec,leaves", [
     ("belgrano", False),                              # sin margen: nunca avisa por barrios
-    ("boedo+300m", False), ("caballito+300m", False), ("villa urquiza+300m", False),    # interiores
+    ("boedo+300m", False), ("caballito+300m", False), ("villa urquiza+300m", True),    # interiores
     ("belgrano+1m", True), ("belgrano+300m", True), ("nunez+300m", True), ("villa devoto+300m", True),
     ("puerto madero+300m", True),
     ("-34.6037,-58.3816 r=500m", False), ("-34.6037,-58.3816 r=200m", False),
@@ -624,10 +624,22 @@ BORDER = {"Barracas", "Belgrano", "La Boca", "Liniers", "Mataderos", "Nueva Pomp
           "Villa Riachuelo", "Villa Soldati"}
 
 
-def test_scope_warns_for_exactly_the_barrios_on_the_edge_of_caba():
-    warned = {name for name in geo._barrios()
-              if any("fuera de CABA" in w for w in query_scope(area_from_spec(f"{name}+300m")).warnings)}
-    assert warned == BORDER
+def _warned(margin):
+    return {name for name in geo._barrios()
+            if any("fuera de CABA" in w for w in query_scope(area_from_spec(f"{name}+{margin}m")).warnings)}
+
+
+def test_scope_warns_for_the_barrios_on_the_edge_of_caba_with_any_margin():
+    assert _warned(100) == BORDER
+
+
+def test_scope_warns_when_the_margin_reaches_past_the_edge_from_an_inner_barrio():
+    """Villa Urquiza no toca la Gral. Paz, pero queda a menos de 300 m. Los diques de Puerto Madero (agua entre
+    barrios) no son «fuera de CABA»: San Telmo y Monserrat a 300 m no avisan."""
+    assert _warned(300) == BORDER | {"Villa Urquiza"}
+    far = {b: any("fuera de CABA" in w for w in query_scope(area_from_spec(f"{b}+3000m")).warnings)
+           for b in ("coghlan", "villa del parque", "caballito", "almagro")}
+    assert far == {"coghlan": True, "villa del parque": True, "caballito": False, "almagro": False}
 
 
 def test_scope_circle_sampling_checks_the_center_and_all_directions():

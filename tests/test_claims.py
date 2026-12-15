@@ -176,7 +176,7 @@ def _contrast_on_white(hex_color):
 
 def test_scorecard_dashboard_weight_and_accent_contrast_are_recomputed(example):
     _, page = example
-    assert round(page.stat().st_size / 1024) == 499 and _card_value("Peso del dashboard de ejemplo (KB)") == "499"
+    assert _card_value("Peso del dashboard de ejemplo (KB)") == str(round(page.stat().st_size / 1024))
     accent = re.search(r"--accent:\s*(#[0-9a-fA-F]{6})", page.read_text(encoding="utf-8")).group(1)
     assert _contrast_on_white(accent) == 5.18 >= 4.5
     assert _card_value("Contraste del color de acento sobre blanco (AA ≥ 4,5)") == "5,18"

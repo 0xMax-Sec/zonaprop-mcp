@@ -514,6 +514,7 @@ def _row_from_item(item: dict[str, Any]) -> dict[str, Any]:
         "_map": maps_url,
         "_wa": f"https://wa.me/{wa}" if wa else None,
         "_sum": m["total"] is not None,
+        "_exp_usd": m["expenses"] is not None and m["expenses_currency"] == m["currency"] == "USD",
         "_bad": bad,
         "_zone": zone_of(item),
         "verificar": verify_text(item),
@@ -582,6 +583,8 @@ def _parse_previous_row(keys: list[str | None], cells: tuple[Any, ...],
         if key is None or key in RECOMPUTED_KEYS:
             continue
         row[key] = _text(cell.value, 80) if key == "subte" and cell.value else cell.value
+        if key == "expensas":  # la moneda de las expensas no tiene columna: se relee del formato de la celda
+            row["_exp_usd"] = str(cell.number_format).startswith('"US$"')
         if key == "mapa":
             map_cell = cell
         elif cell.comment is not None and key.startswith(("attr:", "total")):
@@ -739,10 +742,11 @@ def _write_row(ws, r: int, row: dict[str, Any], extras: Sequence[str] = ()) -> N
         _put(ws, r, "ppm2", f'=IF(AND(ISNUMBER({p}),ISNUMBER({m}),N({m})>0),{p}/{m},"")')
         _put(ws, r, "vs_zona", f'=IF(OR({z}="",{q}=""),"",{q}/{z}-1)')
 
-    fmt = '"US$" #,##0;("US$" #,##0);"-"' if row.get("moneda") == "USD" else '"$" #,##0;("$" #,##0);"-"'
+    usd, ars = '"US$" #,##0;("US$" #,##0);"-"', '"$" #,##0;("$" #,##0);"-"'
+    fmt = usd if row.get("moneda") == "USD" else ars
     for key in ("precio", "total", "ppm2", "zona_med", "entrada"):
         ws[f"{COL[key]}{r}"].number_format = fmt
-    ws[f"{COL['expensas']}{r}"].number_format = fmt if row.get("_sum") else '"$" #,##0;("$" #,##0);"-"'
+    ws[f"{COL['expensas']}{r}"].number_format = usd if row.get("_exp_usd") else ars
     ws[f"{COL['vs_zona']}{r}"].number_format = '+0.0%;-0.0%;"0.0%"'
     for key in ("visita", "fecha"):
         ws[f"{COL[key]}{r}"].number_format = "dd/mm/yyyy"

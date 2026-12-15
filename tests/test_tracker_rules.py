@@ -1023,6 +1023,20 @@ def test_total_with_expenses_never_silently_drops_declared_expenses(tmp_path):
     assert cell.number_format.startswith('"US$"')
 
 
+def test_expenses_keep_their_currency_format_when_the_listing_is_gone_or_has_a_dubious_price(tmp_path):
+    """El formato sigue la moneda de las expensas, no que la fila tenga fórmula de total (las de precio dudoso no la tienen)."""
+    dubious = _it(1, price=50_000, cur="USD", exp=50, operation="rent")  # "alquiler" de US$ 50.000: precio dudoso
+    dubious["expenses"]["currency"] = "USD"
+    mixed = _it(2, price=900, cur="USD", exp=80_000)  # expensas en pesos
+    path = tmp_path / "g.xlsx"
+    export_tracker([dubious, mixed], str(path))
+    export_tracker([_it(3)], str(path), previous=str(path))  # los dos pasan a "ya no publicado"
+    ws, heads, rows = _read(path)
+    assert rows[1]["Total con expensas"] is None and rows[1]["Expensas ($)"] == 50
+    assert _at(ws, heads, 1, "Expensas ($)").number_format.startswith('"US$"')
+    assert _at(ws, heads, 2, "Expensas ($)").number_format.startswith('"$"')
+
+
 def test_conditional_formats_and_validations_follow_the_columns_and_the_rules_of_the_sheet(tmp_path):
     path = tmp_path / "cf.xlsx"
     export_tracker([_it(1)], str(path))

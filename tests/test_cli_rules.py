@@ -3,6 +3,7 @@
 Los comandos corren en proceso con un servicio espía (`Spy`): lo que se afirma es lo que la CLI le pide al servicio
 y lo que imprime, no el texto de ayuda de argparse.
 """
+import argparse
 import csv
 import io
 import json
@@ -82,10 +83,20 @@ def test_search_flag_values_have_the_right_type_and_destination(flags, attr, val
     assert got == value and type(got) is type(value)
 
 
-def test_negative_coordinates_are_accepted_as_a_separate_argument():
-    """El uso documentado: en Python 3.11-3.13 argparse los tomaba por una opción («expected one argument»)."""
-    a = parse("search", "--location", "x", "--near", "-34.5627,-58.4563", "--area", "-34.56,-58.45,800m", "--pages", "2")
+def test_negative_coordinates_are_joined_to_their_flag_before_argparse_sees_them(monkeypatch):
+    """El uso documentado: en Python 3.11-3.13 argparse los tomaba por una opción («expected one argument»). Se mira lo
+    que recibe argparse, porque en 3.14+ el caso anda solo y el test no notaría que falta el arreglo."""
+    seen = []
+    real = argparse.ArgumentParser.parse_known_args
+
+    def spy(self, args=None, namespace=None):
+        seen.append(list(args))
+        return real(self, args, namespace)
+
+    monkeypatch.setattr(argparse.ArgumentParser, "parse_known_args", spy)
+    a = parse("search", "--location", "x", "--near", "-34.5627,-58.4563", "--are", "-34.56,-58.45,800m", "--pages", "2")
     assert (a.near, a.area, a.pages) == ("-34.5627,-58.4563", "-34.56,-58.45,800m", 2)
+    assert seen[0][3:] == ["--near=-34.5627,-58.4563", "--are=-34.56,-58.45,800m", "--pages", "2"]
     assert parse("search", "--location", "x", "--near=-34.5627,-58.4563").near == "-34.5627,-58.4563"
 
 

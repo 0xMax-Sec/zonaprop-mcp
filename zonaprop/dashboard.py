@@ -139,7 +139,9 @@ def _record(item: dict[str, Any], medians: dict[str, float]) -> dict[str, Any] |
         "a": clean_text(loc.get("address"), 120),
         "c": m["currency"],
         "p": m["price"],
-        "e": m["expenses"] if m["expenses_currency"] == "ARS" else None,
+        # Como en el Excel: en pesos, o en la moneda del precio (`ec` sólo viaja cuando no son pesos).
+        "e": m["expenses"] if m["expenses_currency"] in ("ARS", m["currency"]) else None,
+        **({"ec": "USD"} if m["expenses"] is not None and m["expenses_currency"] == m["currency"] == "USD" else {}),
         "tot": m["total"],
         "m2": m2,
         "ppm2": round(m["price"] / m2) if m["price"] and m2 else None,
@@ -789,9 +791,10 @@ SCRIPT = r"""
   }
   function attrOf(it, k) { return (it.at && it.at[k]) || '?'; }
   // Total con expensas para ordenar: el declarado; si no hay (o está dudoso), alquiler + 15 % (EXP_FALLBACK).
+  function expCur(it) { return it.ec || 'ARS'; }
   function rankTotal(it) {
     if (num(it.p) === null) return null;
-    if (it.c !== 'ARS') return it.p;
+    if (it.c !== 'ARS') return num(it.e) !== null && it.c === expCur(it) && !it.ux ? it.p + it.e : it.p;
     return num(it.e) !== null && !it.ux ? it.p + it.e : it.p * EXP_FALLBACK;
   }
   function daysAgo(f) {
@@ -922,7 +925,7 @@ SCRIPT = r"""
   }
   function entryCost(it) {
     if ((it.op !== 'rent' && it.op !== 'temporary_rent') || num(it.p) === null) return null;
-    var exp = num(it.e) !== null && it.c === 'ARS' && !it.ux ? it.e : 0;  // expensas dudosas o en otra moneda: no se suman
+    var exp = num(it.e) !== null && it.c === expCur(it) && !it.ux ? it.e : 0;  // expensas dudosas o en otra moneda: no se suman
     return roundHalfEven(it.p * (1 + depOf(it) + ENTRY.fee) + exp);
   }
   // Si el aviso declara su depósito, vale ése y no el supuesto del usuario.
@@ -937,7 +940,7 @@ SCRIPT = r"""
   function entryLine(it) {
     var v = entryCost(it);
     if (v === null) return null;
-    var noExp = num(it.e) === null || it.ux || it.c !== 'ARS';
+    var noExp = num(it.e) === null || it.ux || it.c !== expCur(it);
     var line = el('div', 'entry-line', 'Para entrar: ≈ ' + money(it.c, v) + (noExp ? ' (sin contar expensas)' : ''));
     line.title = 'Lo que hay que tener para firmar: ' + entryHow(it) +
       (noExp ? ', sin las expensas' : ', más las expensas del primer mes') + ' · estimado';
@@ -1163,7 +1166,7 @@ SCRIPT = r"""
   }
   function priceLine(it) {
     var text = it.bad ? 'Precio dudoso (error de carga)' : money(it.c, it.p);
-    if (num(it.e) !== null && !it.ux) text += ' + exp. ' + money('ARS', it.e);
+    if (num(it.e) !== null && !it.ux) text += ' + exp. ' + money(expCur(it), it.e);
     return text;
   }
   function popup(it) {
