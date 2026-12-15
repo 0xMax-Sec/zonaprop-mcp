@@ -35,5 +35,24 @@
       "mcp_tools": 12
     },
     "nota": "Versión 1.0.0. Lo dudoso se marca y se cuenta, la respuesta informa la cobertura, el Excel y el dashboard comparten una sola definición de oportunidad, el dashboard se usa desde el celular y el texto de cada aviso se lee para extraer las condiciones del alquiler. Cuánto se puede confiar en esa lectura: docs/TECNICO.md."
+  },
+  "main (2026-12-15)": {
+    "m": {
+      "trampas_sin_marcar": 0,
+      "control_marcado": 0,
+      "informa_cobertura": "sí",
+      "oport_excel": 79,
+      "html_kb": 499,
+      "oport_dashboard": 79,
+      "movil_primera_ficha": "sí",
+      "movil_scroll_horizontal": "no",
+      "movil_targets_chicos": 1,
+      "contraste_acento": 5.18,
+      "tests_ok": 2532,
+      "tests_salteados": 0,
+      "cond_min": 0.966,
+      "mcp_tools": 12
+    },
+    "nota": ""
   }
 }

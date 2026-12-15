@@ -311,3 +311,42 @@ de corregirlo; cada corrección tiene un test que falla sin ella.
 
 **No revisado:** Windows, cómo lee el parser real de Codex un BOM o un encabezado con espacios (sólo `tomllib`), y el
 render de los `<details>` del README en GitHub.
+
+## Review de capa 2 (2026-12-15) · instalador de 15 clientes y tests por mutación
+
+Un revisor de seguridad independiente, sin permiso de modificar, sin red y con HOME falso, sobre el cambio del
+instalador (7 clientes nuevos, variables de entorno, OpenCode V2). No encontró pérdida de datos ni escritura a un
+archivo ajeno. Quien integró reprodujo cada punto con el script del revisor antes y después de corregir; cada
+corrección tiene un test en `tests/test_installer_harnesses.py`.
+
+| # | Sev. | Hallazgo | Corrección |
+|---|---|---|---|
+| H1 | baja | Con `XDG_CONFIG_HOME`, `GEMINI_CLI_HOME` o `APPDATA` apuntando a un symlink se escribía a través de él (con `CODEX_HOME` y `CLAUDE_CONFIG_DIR` no). Regresión del cambio | La frontera del control es la carpeta que nombra la variable, para las seis |
+| H2 | media | Un `opencode.jsonc` con comentarios hacía fallar siempre instalar, simular y desinstalar. Regresión del cambio | Queda intacto y la entrada va en `opencode.json` al lado (el binario de OpenCode lee los dos) |
+| H3 | media | Una config ilegible, una carpeta sin escritura o una config que es un directorio cortaban con traceback y dejaban sin procesar a los clientes siguientes, los enlaces y la skill (ya pasaba antes; con 15 clientes es más probable) | Cada cliente, los enlaces y la skill fallan por separado; el primer error se informa al final |
+| H4 | baja | OpenCode: un servidor del usuario llamado `servers` sin `type` ni `command` se tomaba por el contenedor V2 | Se decide por forma (todos los valores son objetos), no por nombre de clave |
+| H5 | baja | En Python 3.11 y 3.12 una carpeta sin permiso de cualquier cliente abortaba la detección, aunque se pidiera otro | La detección tolera `OSError` |
+| H6 | info | `--dry-run` anunciaba una skill menos que la corrida real cuando sólo existía `~/.gemini` | El simulacro cuenta la carpeta que va a crear el cliente Antigravity |
+| H8 | info | Un número fuera de rango (`1e999`) se reescribía como `Infinity`, JSON inválido | Error con el nombre del archivo, sin tocarlo |
+| H9 | info | `APPDATA` relativo se resolvía contra el directorio actual | Se ignora, igual que las otras variables |
+
+Defectos que destaparon los tests nuevos, corregidos en la causa con su test: `mas-de-N-ambientes` leído como N exacto;
+`--near`/`--area` con coordenadas negativas en Python 3.11 a 3.13; `villa real+300m` sin aviso de área fuera de CABA;
+total del Excel sin las expensas cuando precio y expensas están en dólares; celdas CSV con tabulación o retorno de
+carro en `scripts/query.py`; títulos sin anonimizar y regex vacío en `scripts/`; `uvicorn` sin declarar; y el 26,6 %
+publicado, que era 28,6 %.
+
+**Queda abierto de este review:**
+
+- H7: desinstalar con una variable de entorno distinta de la usada al instalar no encuentra la entrada (queda en la
+  ruta anterior). Documentado en el README; no se buscan las dos rutas.
+- Una clave duplicada en el JSON del usuario se pierde al reescribir (queda en el `.bak`); un `.bak` propio del
+  usuario se pisa; el archivo reescrito queda en modo 0600.
+- OpenCode nuevo sin config: se escribe el formato V1 (`mcp.zonaprop`), que su documentación sigue aceptando.
+- Los tests por mutación no cubren `attributes.py`, `conditions.py`, `dashboard.py` ni `mcp_server.py` (se cortó la
+  ronda); `cli.py` y `tracker.py` quedaron sin la segunda pasada de medición.
+- Correr mutaciones sobre `outputs.py` ejecuta el abridor real del sistema: hay que neutralizarlo antes.
+
+**No revisado:** los 7 clientes nuevos y OpenCode con el cliente real (sólo contra su documentación y, en OpenCode,
+el binario instalado); Copilot CLI; Windows y macOS reales (`install.yml` todavía no corrió en GitHub); concurrencia
+con un cliente que reescribe su config mientras se instala.

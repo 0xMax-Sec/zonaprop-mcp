@@ -1,5 +1,27 @@
 # Changelog
 
+## Sin publicar
+
+- **`zonaprop install` llega a 15 clientes**: se suman Kiro, Windsurf, Qwen Code, Factory Droid, JetBrains Junie, Warp
+  y Cline. Respeta `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME`, `GEMINI_CLI_HOME`, `XDG_CONFIG_HOME` y
+  `CLINE_MCP_SETTINGS_PATH`. Antigravity pasa a su archivo documentado (`~/.gemini/config/mcp_config.json`; el anterior
+  se sigue actualizando si existe). OpenCode: formato `mcp.servers` cuando el archivo ya lo usa, y un `opencode.jsonc`
+  con comentarios queda intacto (la entrada va en `opencode.json`).
+- **Instalador más robusto**: una config ilegible, una carpeta sin permiso o un disco lleno en un cliente ya no cortan
+  la instalación de los demás; `--dry-run` anticipa las mismas skills que instala la corrida real; el control de
+  symlinks cubre también las carpetas que vienen de variables de entorno.
+- **`--near` y `--area` con coordenadas**: `--near "-34.5627,-58.4563"` fallaba con "expected one argument" en
+  Python 3.11 a 3.13.
+- **URL `mas-de-N-ambientes`**: se leía como exactamente N ambientes; ahora es N+1 o más.
+- **Aviso de área fuera de CABA**: `villa real+300m` no avisaba (toca la Gral. Paz con un solo tramo del borde).
+- **Excel**: con precio y expensas en dólares, "Total con expensas" sumaba sólo el precio.
+- `scripts/query.py` neutraliza también celdas CSV que empiezan con tabulación o retorno de carro; `uvicorn` queda
+  declarado como dependencia (lo usa `zonaprop mcp --http`).
+- Corregido un número publicado: 72 de 252 avisos de "Belgrano" con coordenadas exactas están fuera del barrio
+  (28,6 %), no 67 (26,6 %).
+- Tests offline: de 869 a 2.532, con un test por cada número publicado, el contrato de los 15 clientes, lo que hace que el
+  paquete instalado funcione y la instalación en Linux, macOS y Windows (`.github/workflows/install.yml`).
+
 ## 1.0.0 · 2026-12-09
 
 Primera versión pública. Extractor de condiciones medido contra una tercera muestra independiente (150 avisos):
@@ -82,7 +104,7 @@ Filtros propios: no depender de los filtros de Zonaprop, que pierden avisos.
 
 - **Búsqueda por área real** (`--area "belgrano+300m"`, `"belgrano,nunez+200m"`, `"-34.56,-58.45 r=1200m"`):
   consulta los barrios vecinos y se queda con lo que cae adentro del polígono oficial de CABA más el margen.
-  Medido: 67 de 252 avisos cargados como "Belgrano" (26,6 %) están fuera del barrio oficial.
+  Medido: 72 de 252 avisos cargados como "Belgrano" (28,6 %) están fuera del barrio oficial.
 - **Atributos por texto** (`--need balcon`, `--avoid-no mascotas`): 14 atributos (balcón, terraza, mascotas, aire,
   cochera, dueño directo, apto profesional, amoblado, luminoso, pileta, seguridad, lavadero, apto crédito,
   seguro de caución) con sí / no / no dice y la frase que lo prueba. Entiende negaciones ("no se aceptan

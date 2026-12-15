@@ -29,7 +29,7 @@ zonaprop-mcp/
 ├── .agents/mcp_config.json MCP para Antigravity
 ├── .mcp.json               MCP para Claude Code
 ├── .githooks/pre-push      corre el gate antes de cada push
-├── .github/                workflows (gate, CodeQL, dependencias, Scorecard, release, demo) y Dependabot
+├── .github/                workflows (gate, instalación en 3 sistemas, CodeQL, dependencias, Scorecard, release, demo) y Dependabot
 ├── SECURITY.md             cómo avisar de una vulnerabilidad
 ├── CONTRIBUTING.md         cómo proponer un cambio
 ├── .secrets.baseline       falsos positivos de secretos ya revisados
@@ -84,7 +84,12 @@ URL o filtros ──► urlparse ──► service.resolve ──► client ─�
 | `test_attributes.py` · `test_attributes_gold.py` · `test_need.py` | Detector por frases, contra el gold set (≥ 95 % por atributo) y filtros `--need` | No |
 | `test_conditions.py` · `test_conditions_gold.py` | Condiciones del alquiler: casos a mano y contra 264 avisos etiquetados (≥ 95 % por campo) | No |
 | `test_tracker.py` · `test_dashboard.py` · `test_outputs.py` | Excel (merge, fórmulas, gráficos), dashboard (XSS, CSP, Playwright) y rutas/apertura segura | No |
-| `test_installer.py` · `test_advisor_mcp.py` | `zonaprop install` en los 8 harnesses (idempotencia, symlinks, backups) y asesor/tools MCP ampliados | No |
+| `test_installer.py` · `test_advisor_mcp.py` | `zonaprop install` (idempotencia, symlinks, backups) y asesor/tools MCP ampliados | No |
+| `test_installer_harnesses.py` | Contrato de los 15 harnesses: ruta, formato, variables de entorno, OpenCode V1/V2, y que lo registrado levanta un servidor MCP real | No |
+| `test_packaging.py` | Lo que hace que el paquete instalado funcione: comandos, datos empaquetados, versión única, Python soportado, dependencias declaradas, comandos del README | No |
+| `test_claims.py` | Cada número publicado (README, `docs/SCORECARD.md`, CHANGELOG) se recalcula con el código real | No |
+| `test_scripts_units.py` | `scripts/` función por función, en proceso | No |
+| `test_urlparse_rules.py` · `test_normalize_rules.py` · `test_service_rules.py` · `test_service_monitoring.py` · `test_geo_rules.py` · `test_store_client_rules.py` · `test_cli_rules.py` · `test_tracker_rules.py` | Regla por regla de cada módulo (bordes, contadores, mensajes, formatos de celda): escritos contra mutaciones del código, para que un cambio de lógica no pase sin que un test falle | No |
 | `test_live.py` | Contra zonaprop.com.ar: schema, filtros de ubicación, la búsqueda del 25/11, monitoreo | **Sí**, sólo con `ZP_LIVE=1` |
 
 Cómo correr cada nivel: `docs/TESTING.md`.
