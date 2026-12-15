@@ -1,6 +1,7 @@
 """Detector de atributos (zonaprop/attributes.py): frases concretas, combinación con el sitio, `matches`,
 evidencia, rendimiento y robustez frente a texto de anunciantes."""
 import json
+import math
 import pathlib
 import time
 
@@ -386,10 +387,13 @@ def test_todo_match_contiene_un_ancla():
 def test_rendimiento_1000_textos_de_4000_caracteres():
     big = " ".join(corpus_texts())
     texts = [big[(i * 997) % (len(big) - 4000):][:4000] for i in range(1000)]
-    t0 = time.perf_counter()
-    for text in texts:
-        classify(text)
-    assert time.perf_counter() - t0 < 2.0
+    best = math.inf
+    for _ in range(3):  # el mejor de tres: un runner de CI compartido mete ruido (2,03 s una vez; acá, 0,7 s)
+        t0 = time.perf_counter()
+        for text in texts:
+            classify(text)
+        best = min(best, time.perf_counter() - t0)
+    assert best < 2.0
 
 
 def test_texto_enorme_se_acota():
