@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "zonaprop-mcp"
-version = "1.0.0"
+version = "1.1.0"
 description = "Radar inmobiliario, asesor MCP y CLI para Zonaprop con polígonos CABA, Excel ejecutivo y mapa interactivo"
 license = "MIT"
 readme = "README.md"

@@ -366,9 +366,16 @@ publicado, que era 28,6 %.
 - Una clave duplicada en el JSON del usuario se pierde al reescribir (queda en el `.bak`); un `.bak` propio del
   usuario se pisa; el archivo reescrito queda en modo 0600.
 - OpenCode nuevo sin config: se escribe el formato V1 (`mcp.zonaprop`), que su documentación sigue aceptando.
-- Los tests por mutación no cubren `attributes.py`, `conditions.py`, `dashboard.py` ni `mcp_server.py` (se cortó la
-  ronda); `cli.py` y `tracker.py` quedaron sin la segunda pasada de medición.
-- Correr mutaciones sobre `outputs.py` ejecuta el abridor real del sistema: hay que neutralizarlo antes.
+- Tests por mutación (mutmut, sólo tests en proceso): la corrida inicial mataba cerca del 70 % de las mutaciones
+  evaluadas. Después de los tests nuevos sobreviven, por módulo: `conditions` 1, `fsutil` 2, `outputs` 3, `client` 6,
+  `normalize` 7, `dashboard` 17, `attributes` 21, `urlparse` 26, `service` 33, `mcp_server` 43, `geo` 57 y `store` 71
+  (68 son mayúsculas del SQL). Quien los escribió los clasificó como equivalentes o de texto; no se volvió a medir
+  después de las correcciones de este review. `cli.py` y `tracker.py` tienen tests nuevos pero quedaron sin la segunda
+  medición, y `installer.py` no se midió.
+- Correr mutaciones ejecuta el abridor real del sistema cuando la mutación quita una validación: hay que
+  reemplazarlo por un comando que no haga nada antes de lanzarlas.
+- `_BearerAuthApp` cierra con `websocket.close` los websockets sin token; no se probó contra un cliente websocket real
+  (el servidor no publica rutas de ese tipo).
 
 - El aviso de área fuera de CABA es por muestreo (12 direcciones por vértice): con márgenes de varios kilómetros puede
   no avisar en un barrio que apenas llega al borde.

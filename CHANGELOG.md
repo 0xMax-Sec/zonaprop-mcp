@@ -1,6 +1,6 @@
 # Changelog
 
-## Sin publicar
+## 1.1.0 · 2026-12-15
 
 - **`zonaprop install` llega a 15 clientes**: se suman Kiro, Windsurf, Qwen Code, Factory Droid, JetBrains Junie, Warp
   y Cline. Respeta `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME`, `GEMINI_CLI_HOME`, `XDG_CONFIG_HOME` y
@@ -20,11 +20,15 @@
   barrios que tocan el borde con un solo tramo (`villa real+300m`).
 - **Expensas en dólares**: con precio y expensas en dólares, el Excel sumaba sólo el precio en "Total con expensas"
   y el dashboard no las contaba en "Para entrar". Ahora los dos las suman y las muestran en dólares.
+- **Servidor HTTP**: el token también se exige en conexiones websocket (hoy el servidor no tiene ninguna ruta de ese
+  tipo; es una defensa más).
+- **Condiciones**: la evidencia de la garantía propietaria muestra la palabra entera ("garantía propietaria", no
+  "garantía propietari").
 - `scripts/query.py` neutraliza también celdas CSV que empiezan con tabulación o retorno de carro; `uvicorn` queda
   declarado como dependencia (lo usa `zonaprop mcp --http`).
 - Corregido un número publicado: 72 de 252 avisos de "Belgrano" con coordenadas exactas están fuera del barrio
   (28,6 %), no 67 (26,6 %).
-- Tests offline: de 869 a 2.545, con un test por cada número publicado, el contrato de los 15 clientes, lo que hace que el
+- Tests offline: de 869 a 2.820, con un test por cada número publicado, el contrato de los 15 clientes, lo que hace que el
   paquete instalado funcione y la instalación en Linux, macOS y Windows (`.github/workflows/install.yml`).
 
 ## 1.0.0 · 2026-12-09

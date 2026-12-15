@@ -48,7 +48,26 @@
       "movil_scroll_horizontal": "no",
       "movil_targets_chicos": 1,
       "contraste_acento": 5.18,
-      "tests_ok": 2545,
+      "tests_ok": 2816,
+      "tests_salteados": 0,
+      "cond_min": 0.966,
+      "mcp_tools": 12
+    },
+    "nota": ""
+  },
+  "v1.1": {
+    "m": {
+      "trampas_sin_marcar": 0,
+      "control_marcado": 0,
+      "informa_cobertura": "sí",
+      "oport_excel": 79,
+      "html_kb": 500,
+      "oport_dashboard": 79,
+      "movil_primera_ficha": "sí",
+      "movil_scroll_horizontal": "no",
+      "movil_targets_chicos": 1,
+      "contraste_acento": 5.18,
+      "tests_ok": 2820,
       "tests_salteados": 0,
       "cond_min": 0.966,
       "mcp_tools": 12

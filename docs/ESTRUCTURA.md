@@ -89,7 +89,7 @@ URL o filtros ──► urlparse ──► service.resolve ──► client ─�
 | `test_packaging.py` | Lo que hace que el paquete instalado funcione: comandos, datos empaquetados, versión única, Python soportado, dependencias declaradas, comandos del README | No |
 | `test_claims.py` | Cada número publicado (README, `docs/SCORECARD.md`, CHANGELOG) se recalcula con el código real | No |
 | `test_scripts_units.py` | `scripts/` función por función, en proceso | No |
-| `test_urlparse_rules.py` · `test_normalize_rules.py` · `test_service_rules.py` · `test_service_monitoring.py` · `test_geo_rules.py` · `test_store_client_rules.py` · `test_cli_rules.py` · `test_tracker_rules.py` | Regla por regla de cada módulo (bordes, contadores, mensajes, formatos de celda): escritos contra mutaciones del código, para que un cambio de lógica no pase sin que un test falle | No |
+| `test_urlparse_rules.py` · `test_normalize_rules.py` · `test_service_rules.py` · `test_service_monitoring.py` · `test_geo_rules.py` · `test_store_client_rules.py` · `test_cli_rules.py` · `test_tracker_rules.py` · `test_text_rules.py` · `test_mcp_rules.py` · `test_dashboard_rules.py` | Regla por regla de cada módulo (bordes, contadores, mensajes, formatos de celda): escritos contra mutaciones del código, para que un cambio de lógica no pase sin que un test falle | No |
 | `test_live.py` | Contra zonaprop.com.ar: schema, filtros de ubicación, la búsqueda del 25/11, monitoreo | **Sí**, sólo con `ZP_LIVE=1` |
 
 Cómo correr cada nivel: `docs/TESTING.md`.
