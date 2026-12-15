@@ -155,7 +155,21 @@ simplemente pedilo conversando). Antes de buscar te pregunta lo que falte:
 - **Tamaño y presupuesto:** ambientes, m² mínimos, tope sin expensas o presupuesto total con expensas.
 - **Lo fino:** amoblado o sin amoblar, mascotas, balcón, cochera, terraza.
 
-Al terminar te abre el Excel de seguimiento y el dashboard.
+Al terminar te abre el Excel de seguimiento y el dashboard. Un pedido y su respuesta:
+
+> *"Buscame un 2 ambientes en alquiler en Belgrano, con 300 m de margen alrededor del barrio."*
+>
+> Encontré **264 avisos**: 190 en pesos y 74 en dólares. Sigo con los 190 en pesos, porque no se mezclan monedas.
+> - **Medianas:** alquiler $850.000; con expensas $1.100.000 (167 avisos con expensas confirmables).
+> - **Mejores candidatos**, en el orden del dashboard (pesa el total con expensas, el precio por m² y la superficie):
+>   1. Belgrano C, 51 m²: $770.000 con expensas, 40 % bajo la mediana de su zona, Subte D José Hernández a 197 m.
+>      El aviso dice "uso profesional": confirmá que sirve como vivienda.
+>   2. Barrio Chino, 50 m²: $700.000 sin expensas declaradas, zona con pocos avisos, Subte D Juramento a 763 m.
+>   3. Belgrano, 50 m²: $885.000 con expensas, 40 % bajo la mediana de su zona, Subte D Juramento a 90 m.
+> - **A verificar:** 23 avisos traen marcas: 18 no declaran expensas y 5 las tienen mal cargadas.
+
+<sub>Respuesta armada con los datos de ejemplo anonimizados de [`examples/salidas/`](examples/salidas/): los números
+salen de esos archivos, no de una conversación real.</sub>
 
 Pedidos directos que también funcionan:
 
@@ -263,6 +277,12 @@ Oportunidad = 10 % o más por debajo. La medición está en [`docs/SCORECARD.md`
 - Suma lo que el portal no deja comparar: *Para entrar (estimado)*, la distancia a tu punto y las condiciones del
   alquiler que dice el aviso.
 - Hoja `Resumen`: medianas y percentiles por zona, tu seguimiento, top de oportunidades y 2 gráficos.
+
+<p align="center">
+  <img src="docs/img/portada/excel.png" width="860"
+       alt="Hoja Avisos del Excel de seguimiento: cada aviso con total con expensas, precio, expensas, m², diferencia contra la mediana de su zona (en verde las oportunidades, en rojo lo caro) y lo que hace falta para entrar">
+  <br><sub>El Excel de ejemplo con datos anonimizados: hoja <code>Avisos</code>, primeras columnas.</sub>
+</p>
 
 **Dashboard con mapa**
 
