@@ -49,13 +49,13 @@ jobs:
             pipx)
               # El runner de Ubuntu trae PIPX_HOME=/opt/pipx, compartido: pipx se niega a instalar ahí.
               export PIPX_HOME="$RUNNER_TEMP/pipx" PIPX_BIN_DIR="$RUNNER_TEMP/pipx/bin"
-              python -m pip install pipx
+              python -m pip install --require-hashes -r .github/requirements/installers.txt
               python -m pipx install .
               BIN="$(unix "$(python -m pipx environment --value PIPX_BIN_DIR)")"
               VENV="$(unix "$(python -m pipx environment --value PIPX_LOCAL_VENVS)")/zonaprop-mcp"
               ;;
             uv)
-              python -m pip install uv
+              python -m pip install --require-hashes -r .github/requirements/installers.txt
               python -m uv tool install --python 3.11 .
               BIN="$(unix "$(python -m uv tool dir --bin)")"
               VENV="$(unix "$(python -m uv tool dir)")/zonaprop-mcp"

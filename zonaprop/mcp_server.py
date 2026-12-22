@@ -219,7 +219,8 @@ def search_listings(  # los filtros de búsqueda son la interfaz de la tool
     cond: condiciones del alquiler que dice el texto (ajuste_indice, ajuste_meses, contrato_meses, deposito_meses,
     garantia, disponible, piso, ascensor, orientacion). Lo que no aparece es que el aviso no lo dice: no lo inventes.
     Cada aviso puede traer flags para verificar a mano: precio_a_consultar, sin_expensas, expensas_dudosas (el total
-    no es confiable: unverifiedBudget), ubicacion_invalida, posible_duplicado (dupOf = id del original).
+    no es confiable: unverifiedBudget), ubicacion_invalida, posible_duplicado (dupOf = id del original),
+    solo_profesional (el texto dice que no se puede usar como vivienda).
     """
     try:
         with _lock:

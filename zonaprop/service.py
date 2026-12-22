@@ -471,6 +471,8 @@ class ZonapropService:
             return "m2"
         text = f"{it.get('title') or ''}\n{it.get('description') or ''}"
         it["attributes"] = classify(text, site=ZonapropService._site_flags(rs))
+        if rs.want.get("apto_profesional") == "si" and "solo_profesional" in it["flags"]:
+            it["flags"].remove("solo_profesional")  # es lo que se pidió: no hay nada que advertir
         it["conditions"] = extract_conditions(text)  # ajuste, depósito, garantías, disponibilidad, piso...
         if rs.area:
             loc = it["location"]

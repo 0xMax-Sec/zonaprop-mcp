@@ -28,7 +28,7 @@ jobs:
           test "$TAG" = "v$version" || { echo "el tag $TAG no coincide con la versión $version"; exit 1; }
           awk -v v="$version" '$0 ~ "^## " v " " {f=1; next} /^## / {f=0} f' CHANGELOG.md > notes.md
           test -s notes.md || { echo "CHANGELOG.md no tiene una sección para $version"; exit 1; }
-      - run: pip install build && python -m build
+      - run: pip install --require-hashes -r .github/requirements/build.txt && python -m build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist

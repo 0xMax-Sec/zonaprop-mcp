@@ -392,6 +392,19 @@ def test_quality_flags(kwargs, want):
     assert _flags(**kwargs) == want
 
 
+@pytest.mark.parametrize("text,flagged", [
+    ("Se alquila exclusivamente para uso profesional", True),      # caso real del corpus
+    ("SÓLO USO COMERCIAL", True), ("Uso exclusivo profesional", True), ("No apto vivienda", True),
+    ("Exclusivo para uso profesional o vivienda", False), ("Apto profesional", False),
+    ("Alquiler sólo a profesionales", False),                      # habla del inquilino
+    ("Exclusivo para vivienda", False), ("Zona exclusiva, residencial y comercial", False),
+])
+def test_professional_only_homes_are_flagged(text, flagged):
+    exp = {"amount": 140000, "currency": "$"}
+    assert _flags(exp=exp, title=text) == (["solo_profesional"] if flagged else [])
+    assert _flags(exp=exp, rt="4", title=text) == []               # en una oficina es lo esperable
+
+
 def test_flags_order_and_combination():
     loc = _posting_location([("BARRIO", "B", 1)], lat=40.4, lon=-3.7)
     assert _flags(amount=0, postingLocation=loc, avisoDuplicado="aviso_5") == [

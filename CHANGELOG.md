@@ -1,5 +1,13 @@
 # Changelog
 
+## Sin publicar
+
+- **Aviso nuevo, `solo_profesional`**: una vivienda cuyo texto dice "exclusivamente para uso profesional" (o "no apto
+  vivienda") se marca "Sólo uso profesional" y va al final del orden del dashboard; antes podía salir primera. Si pedís
+  apto profesional, no se marca ni se baja.
+- La demo publicada muestra imagen y descripción al compartir el link. Capturas del README e imagen del repo al día.
+- El CI instala `build`, `pipx` y `uv` con versiones fijadas por hash (`.github/requirements/`).
+
 ## 1.1.0 · 2026-12-15
 
 - **`zonaprop install` llega a 15 clientes**: se suman Kiro, Windsurf, Qwen Code, Factory Droid, JetBrains Junie, Warp

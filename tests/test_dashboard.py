@@ -759,6 +759,18 @@ def test_flags_render_as_verify_chips_and_duplicates_hide(tmp_path, browser, ite
     page.close()
 
 
+def test_professional_only_home_ranks_last_unless_asked_for(tmp_path, browser, items):
+    pro = _clone(items[0], 1, price=500_000, flags=["solo_profesional"], attributes={
+        "apto_profesional": {"value": "si", "source": "texto", "evidence": "uso profesional"}})
+    home = _clone(items[0], 2, price=1_000_000, attributes={})
+    page, errors, _ = _open(browser, _build(tmp_path, [pro, home]))
+    ids = lambda: page.eval_on_selector_all("#ranking li", "els => els.map(e => e.getAttribute('data-id'))")
+    assert ids() == [home["id"], pro["id"]]
+    assert "Sólo uso profesional" in page.locator(f'li[data-id="{pro["id"]}"]').inner_text()
+    assert _real_errors(errors) == []
+    page.close()
+
+
 def test_score_breakdown_bar(tmp_path, browser, items):
     page, _, _ = _open(browser, _build(tmp_path, items))
     bars = page.locator("#ranking li .score-bar")

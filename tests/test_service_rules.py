@@ -526,3 +526,16 @@ def test_new_listings_keeps_the_other_notes(make):
     res = s.new_listings(rs, max_pages=1)
     assert res["notes"][0].startswith("Moneda no indicada") and len(res["notes"]) == 2
     assert not any(n.startswith("Cobertura parcial") for n in res["notes"])
+
+
+@pytest.mark.parametrize("want,flags", [({}, ["solo_profesional"]), ({"apto_profesional": "si"}, [])])
+def test_professional_only_flag_is_dropped_when_that_is_what_was_asked(want, flags):
+    from types import SimpleNamespace
+    from salidas_corpus import corpus_items
+    from zonaprop.normalize import quality_flags
+    item = next(i for i in corpus_items(with_extras=False) if i["id"] == "58395424")
+    item["flags"] = [f for f in quality_flags(item) if f == "solo_profesional"]
+    rs = SimpleNamespace(strict_currency=None, filters={}, total_max=None, expenses_max=None, m2_min=None, m2_max=None,
+                         room_types=[], area=None, want=want)
+    ZonapropService._reject(rs, item)
+    assert item["flags"] == flags

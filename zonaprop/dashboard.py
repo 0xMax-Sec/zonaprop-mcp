@@ -159,6 +159,7 @@ def _record(item: dict[str, Any], medians: dict[str, float]) -> dict[str, Any] |
         "vz": vs_zona(item, medians),  # exacto: el dashboard y el Excel cuentan las mismas oportunidades
         "fl": flag_labels(item),
         "ux": unconfirmed,
+        "sp": "solo_profesional" in flags or None,  # no sirve para vivir: va al final del orden por puntaje
         "cd": condition_texts(item),  # lo que el aviso dice del contrato (ya saneado por el tracker)
         "dm": detected_deposit(item),
         "op": item.get("operation") if item.get("operation") in ("rent", "temporary_rent", "sale") else None,
@@ -1943,6 +1944,7 @@ SCRIPT = r"""
     var sum = w.p + w.ppm2 + w.m2 + w.at + w.near;
     var sp = scale(list, '_rt', true), sq = scale(list, 'ppm2', true), sm = scale(list, 'm2', false);
     var sn = scale(list, '_nearD', true);
+    var proOk = f.want.some(function (x) { return x[0] === 'apto_profesional'; });
     return list.map(function (it) {
       var at = 0;
       f.want.forEach(function (x) { var v = attrOf(it, x[0]); at += v === 'si' ? 1 : v === '?' ? 0.4 : 0; });
@@ -1951,7 +1953,8 @@ SCRIPT = r"""
         w.near * sn(it) / sum] : [0, 0, 0, 0, 0];
       return { it: it, parts: parts, score: parts[0] + parts[1] + parts[2] + parts[3] + parts[4] };
     }).sort(function (a, b) {
-      return b.score - a.score || (a.it._rt === null ? Infinity : a.it._rt) - (b.it._rt === null ? Infinity : b.it._rt);
+      return (!proOk && (a.it.sp ? 1 : 0) - (b.it.sp ? 1 : 0)) || b.score - a.score ||
+        (a.it._rt === null ? Infinity : a.it._rt) - (b.it._rt === null ? Infinity : b.it._rt);
     });
   }
   // Orden en pantalla: por puntaje, o por actualización más reciente si se pidió.

@@ -298,7 +298,8 @@
           "sin_expensas",
           "expensas_dudosas",
           "ubicacion_invalida",
-          "posible_duplicado"
+          "posible_duplicado",
+          "solo_profesional"
         ]
       }
     },

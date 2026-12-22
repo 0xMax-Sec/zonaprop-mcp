@@ -390,6 +390,7 @@ FLAG_LABELS = {
     "expensas_dudosas": "Expensas mal cargadas",
     "ubicacion_invalida": "Ubicación sin datos confiables",
     "posible_duplicado": "Posible duplicado",
+    "solo_profesional": "Sólo uso profesional",
 }
 
 

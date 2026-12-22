@@ -8,6 +8,13 @@ updates:
     groups:
       python:
         patterns: ["*"]
+  - package-ecosystem: pip   # lo que usa el CI para armar e instalar, fijado por hash
+    directory: /.github/requirements
+    schedule:
+      interval: weekly
+    groups:
+      ci:
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

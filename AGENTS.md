@@ -79,8 +79,9 @@ salvo que pida otra cosa.
      (`skippedNotRequested`).
    - Lo dudoso **no se descarta: viene marcado** en `flags` y hay que decírselo al usuario: `precio_a_consultar`,
      `sin_expensas` (sólo deptos en alquiler), `expensas_dudosas` (expensas de "$1": el total no es confiable; cuántos, en
-     `unverifiedBudget`), `ubicacion_invalida` (coordenadas fuera de Argentina: queda sin ubicar) y
-     `posible_duplicado` (mismo precio + expensas + m² + lugar; `posibleDuplicadoDe`/`dupOf` = id del original).
+     `unverifiedBudget`), `ubicacion_invalida` (coordenadas fuera de Argentina: queda sin ubicar),
+     `posible_duplicado` (mismo precio + expensas + m² + lugar; `posibleDuplicadoDe`/`dupOf` = id del original) y
+     `solo_profesional` (vivienda cuyo texto dice que no se puede usar para vivir).
    - **Cobertura:** `coverage.complete: false` = quedaron páginas sin leer; decí cuántas (`pagesRead`/`pagesTotal`).
      El sitio se lee siempre del aviso más nuevo al más viejo (`siteOrder`); `sort` sólo ordena lo devuelto.
      Para seguir: `--start-page N` (CLI) o `start_page` (MCP).

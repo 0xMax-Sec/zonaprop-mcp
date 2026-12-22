@@ -13,6 +13,7 @@ import unicodedata
 from datetime import datetime, UTC
 from typing import Any
 
+from .attributes import normalize_text
 from .geo import in_argentina
 
 BASE_URL = "https://www.zonaprop.com.ar"
@@ -266,6 +267,20 @@ def _dubious_expenses(item: dict[str, Any]) -> bool:
     return exp["amount"] < DUBIOUS_EXPENSES_ARS or over_rent
 
 
+# "Exclusivo para uso profesional": publicado como vivienda, pero no se puede vivir ahí. Pide "uso"/"destino" porque
+# "sólo profesionales" habla del inquilino, y deja pasar "uso profesional o vivienda".
+PROFESSIONAL_ONLY_RE = re.compile(
+    r"\b(?:exclusiv(?:o|a|amente)|solo|solamente|unicamente)\s+(?:para\s+|de\s+|a\s+)?(?:uso|destino)\s+(?:profesional|comercial)\b"
+    r"(?!\s*(?:o|y|/)\s*(?:de\s+|para\s+)?(?:vivienda|habitacional|residencial|familiar))"
+    r"|\b(?:uso|destino)\s+(?:exclusiv(?:o|amente)|solamente|unicamente)\s+(?:profesional|comercial)\b"
+    r"|\bno\s+(?:es\s+)?apt[oa]\s+(?:para\s+|a\s+)?(?:uso\s+)?(?:vivienda|habitacional)\b")
+
+
+def _professional_only(item: dict[str, Any]) -> bool:
+    text = f"{item.get('title') or ''}\n{item.get('description') or ''}"
+    return item["propertyType"] in HOMES and bool(PROFESSIONAL_ONLY_RE.search(normalize_text(text)))
+
+
 def quality_flags(item: dict[str, Any], *, had_coords: bool = False) -> list[str]:
     """Lo que hay que verificar a mano. El aviso se conserva: marcar, no descartar (como `geo.inside = None`)."""
     flags = []
@@ -282,6 +297,8 @@ def quality_flags(item: dict[str, Any], *, had_coords: bool = False) -> list[str
         flags.append("ubicacion_invalida")
     if item.get("isDuplicate"):
         flags.append("posible_duplicado")
+    if _professional_only(item):
+        flags.append("solo_profesional")
     return flags
 
 
