@@ -63,7 +63,8 @@ def test_full_search_like_the_e2e(svc):
 
 
 def test_new_listings_baseline_then_empty(svc):
-    rs = lambda: svc.resolve("https://www.zonaprop.com.ar/departamentos-alquiler-belgrano.html")
+    # Una búsqueda que ninguna otra prueba hace: `svc` comparte la base y `run` también fija la línea de base.
+    rs = lambda: svc.resolve("https://www.zonaprop.com.ar/departamentos-alquiler-palermo.html")
     assert svc.new_listings(rs(), max_pages=1)["firstRun"] is True
     second = svc.new_listings(rs(), max_pages=1)
     assert second["firstRun"] is False and len(second["items"]) <= 3  # minutos después: casi nada nuevo

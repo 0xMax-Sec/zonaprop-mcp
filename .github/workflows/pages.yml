@@ -3,7 +3,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ["examples/salidas/**", ".github/workflows/pages.yml"]
+    paths: ["examples/salidas/**", "docs/img/social-preview.png", ".github/workflows/pages.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,11 +25,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Armar el sitio (la demo no se indexa en buscadores)
+      - name: Armar el sitio (no se indexa en buscadores; con vista previa al compartir el link)
         run: |
           mkdir site
-          sed '0,/<head>/s//<head><meta name="robots" content="noindex">/' examples/salidas/ejemplo_dashboard.html > site/index.html
-          grep -q 'name="robots"' site/index.html
+          cp docs/img/social-preview.png site/
+          cat > meta.html <<'EOF'
+          <meta name="robots" content="noindex">
+          <meta property="og:type" content="website">
+          <meta property="og:title" content="zonaprop-mcp · demo del dashboard">
+          <meta property="og:description" content="Buscá en Zonaprop desde tu asistente de IA. Demo con datos anonimizados.">
+          <meta property="og:url" content="https://0xmax-sec.github.io/zonaprop-mcp/">
+          <meta property="og:image" content="https://0xmax-sec.github.io/zonaprop-mcp/social-preview.png">
+          <meta name="twitter:card" content="summary_large_image">
+          EOF
+          sed '/<head>/r meta.html' examples/salidas/ejemplo_dashboard.html > site/index.html
+          test "$(grep -c 'name="robots"' site/index.html)" = 1
+          grep -q 'property="og:image"' site/index.html
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
